@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OAuth Browser Quiz</title>
 <meta name="description" content="Multiple-choice quiz on how a browser app gets and uses OAuth 2.0 tokens: PKCE, state, resource indicators, silent auth, postMessage and token storage.">
+<script>try { const t = localStorage.getItem('oauth-quiz-mc-v1-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link rel="stylesheet" href="quiz.css">
 </head>
 <body>
@@ -25,7 +26,6 @@
 	<span class="pill good" id="n-good">0 right</span>
 	<span class="pill miss" id="n-miss">0 wrong</span>
 	<button id="reset" class="ctl" type="button">Reset</button>
-	<button id="theme" class="ctl theme" type="button" aria-label="Toggle colour theme">◐</button>
 </div>
 
 <div id="topics"></div>

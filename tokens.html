@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OAuth Tokens Quiz</title>
 <meta name="description" content="Multiple-choice quiz on OAuth 2.0 tokens: JWT validation, introspection, id_token vs access token, scope vs aud, refresh token rotation and revocation.">
+<script>try { const t = localStorage.getItem('oauth-quiz-mc-v1-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link rel="stylesheet" href="quiz.css">
 </head>
 <body>
@@ -21,7 +22,7 @@
 	<tr><td><strong>Access token</strong></td><td>Lets the app call the API on the user's behalf</td><td>The API, with every request</td><td>The API only. To the app it's an opaque string.</td></tr>
 	<tr><td><strong>Refresh token</strong></td><td>Gets a new access token when the old one expires</td><td>Only the authorization server's <code>/token</code></td><td>The authorization server</td></tr>
 	<tr><td><strong>ID token</strong> (<code>id_token</code>)</td><td>Tells the app who signed in (OpenID Connect)</td><td>Nowhere: the app keeps it</td><td>The app</td></tr></tbody></table></div>
-	<div class="diagram"><svg viewBox="0 0 720 232" role="img" aria-labelledby="jw-t"><title id="jw-t">A JWT has three base64url parts joined by dots: a header with alg, kid and typ; a payload with claims such as iss, aud, sub, scope and exp; and a signature over the first two parts made with the issuer's private key.</title>
+	<div class="diagram"><svg viewBox="0 0 720 150" role="img" aria-labelledby="jw-t"><title id="jw-t">A JWT has three base64url parts joined by dots: a header with alg, kid and typ; a payload with claims such as iss, aud, sub, scope and exp; and a signature over the first two parts made with the issuer's private key.</title>
 		<rect class="bx" x="10" y="10" width="190" height="130" rx="8"/><text class="t-h" x="105" y="34" text-anchor="middle">Header</text>
 		<text class="t-mono" x="24" y="64">alg: RS256</text><text class="t-mono" x="24" y="86">kid: 2026-11</text><text class="t-mono" x="24" y="108">typ: at+jwt</text>
 		<text class="t-h" x="210" y="80" text-anchor="middle">.</text>
@@ -30,10 +31,8 @@
 		<text class="t-h" x="510" y="80" text-anchor="middle">.</text>
 		<rect class="bx" x="520" y="10" width="190" height="130" rx="8"/><text class="t-h" x="615" y="34" text-anchor="middle">Signature</text>
 		<text class="t-s" x="615" y="64" text-anchor="middle">over header.payload,</text><text class="t-s" x="615" y="84" text-anchor="middle">made with the issuer's</text><text class="t-s" x="615" y="104" text-anchor="middle">private key</text>
-		<text class="t-s" x="10" y="170">Each part is base64url-encoded, not encrypted: anyone can decode the header and payload.</text>
-		<text class="t-s" x="10" y="192">The signature proves who issued them and that they weren't changed.</text>
-		<text class="t-s" x="10" y="214">It says nothing about whether they're still valid, or meant for you.</text>
 	</svg></div>
+	<p class="cap">Each part is base64url-encoded, not encrypted: anyone can decode the header and payload. The signature proves who issued them and that they weren't changed. It says nothing about whether they're still valid, or meant for you.</p>
 </section>
 
 <div class="score" aria-live="polite">
@@ -42,7 +41,6 @@
 	<span class="pill good" id="n-good">0 right</span>
 	<span class="pill miss" id="n-miss">0 wrong</span>
 	<button id="reset" class="ctl" type="button">Reset</button>
-	<button id="theme" class="ctl theme" type="button" aria-label="Toggle colour theme">◐</button>
 </div>
 
 <div id="topics"></div>

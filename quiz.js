@@ -218,12 +218,27 @@ document.getElementById('reset').addEventListener('click', () => {
 	paint();
 });
 
-function applyTheme(t) { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+// Theme: auto (follow the system), light or dark. The page's <head> applies a saved choice before first paint.
+function applyTheme(t) { if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+function renderThemes() {
+	const nav = document.getElementById('quizzes');
+	if (!nav) return;
+	let cur = 'auto';
+	try { cur = localStorage.getItem(THEME) || 'auto'; } catch (e) {}
+	const g = document.createElement('span');
+	g.className = 'themes'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Colour theme');
+	[['auto', 'Auto'], ['light', '☀ Light'], ['dark', '☾ Dark']].forEach(([v, label]) => {
+		const b = document.createElement('button');
+		b.type = 'button'; b.textContent = label; b.dataset.v = v;
+		b.setAttribute('aria-pressed', String(v === cur));
+		b.addEventListener('click', () => {
+			applyTheme(v);
+			try { v === 'auto' ? localStorage.removeItem(THEME) : localStorage.setItem(THEME, v); } catch (e) {}
+			g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v)));
+		});
+		g.appendChild(b);
+	});
+	nav.appendChild(g);
+}
 try { applyTheme(localStorage.getItem(THEME)); } catch (e) {}
-document.getElementById('theme').addEventListener('click', () => {
-	const cur = document.documentElement.getAttribute('data-theme');
-	const dark = cur === 'dark' || (!cur && matchMedia('(prefers-color-scheme: dark)').matches);
-	const next = dark ? 'light' : 'dark';
-	applyTheme(next);
-	try { localStorage.setItem(THEME, next); } catch (e) {}
-});
+renderThemes();
