@@ -88,8 +88,9 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 .diagram .cap { font-size: 0.85rem; color: var(--muted); margin: 4px 0 0; }
 .seq { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .seq li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 0.95rem; }
-.seq li[draggable="true"] { cursor: grab; }
-.seq li.over { border-color: var(--accent); background: var(--accent-soft); }
+.seq li.mov { cursor: grab; user-select: none; -webkit-user-select: none; }
+.seq li.dragging { cursor: grabbing; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 4px 14px rgba(0,0,0,0.15); position: relative; z-index: 1; }
+.seq .grip { color: var(--muted); touch-action: none; padding: 0 2px; font-size: 1.1rem; line-height: 1.3; }
 .seq li.right { background: var(--good-soft); border-color: var(--good); }
 .seq li.wrong { background: var(--miss-soft); border-color: var(--miss); }
 .seq .n { color: var(--muted); min-width: 1.5em; font-variant-numeric: tabular-nums; }
@@ -331,7 +332,6 @@ function renderOrder(it, key, div) {
 	const n = it.steps.length;
 	div.innerHTML = `<p class="stem">${fmt(it.q)}</p><ol class="seq"></ol><div class="seq-ctl"><button type="button" class="ctl">Check order</button><span class="res"></span></div>`;
 	const ol = div.querySelector('.seq'), btn = div.querySelector('.seq-ctl button'), res = div.querySelector('.res');
-	let dragFrom = null;
 	const valid = (a) => Array.isArray(a) && a.length === n && [...a].sort((x, y) => x - y).every((v, i) => v === i);
 	function move(from, to, focus) {
 		const a = st.order[key];
@@ -340,6 +340,32 @@ function renderOrder(it, key, div) {
 		save(st); show();
 		if (focus) { const li = ol.children[to], b = li.querySelector(focus); (b.disabled ? li.querySelector('button:not(:disabled)') : b).focus(); }
 	}
+	// Pointer-based drag (mouse, touch, pen). Touch starts only from the grip so the page still scrolls.
+	function drag(e, li) {
+		if (e.button !== 0 || e.target.closest('button')) return;
+		if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
+		e.preventDefault();
+		li.classList.add('dragging');
+		const renumber = () => [...ol.children].forEach((r, i) => { r.querySelector('.n').textContent = (i + 1) + '.'; });
+		const onMove = (ev) => {
+			if (ev.clientY < 60) window.scrollBy(0, -12); else if (ev.clientY > innerHeight - 60) window.scrollBy(0, 12);
+			const over = [...ol.children].find(r => { if (r === li) return false; const b = r.getBoundingClientRect(); return ev.clientY >= b.top && ev.clientY <= b.bottom; });
+			if (!over) return;
+			const b = over.getBoundingClientRect();
+			ol.insertBefore(li, ev.clientY < b.top + b.height / 2 ? over : over.nextSibling);
+			renumber();
+		};
+		const onUp = () => {
+			document.removeEventListener('pointermove', onMove);
+			document.removeEventListener('pointerup', onUp);
+			document.removeEventListener('pointercancel', onUp);
+			st.order[key] = [...ol.children].map(r => +r.dataset.si);
+			save(st); show();
+		};
+		document.addEventListener('pointermove', onMove);
+		document.addEventListener('pointerup', onUp);
+		document.addEventListener('pointercancel', onUp);
+	}
 	function show() {
 		ol.innerHTML = '';
 		const picked = st.picks[key];
@@ -347,15 +373,11 @@ function renderOrder(it, key, div) {
 			if (!valid(st.order[key])) { st.order[key] = shuffled(n); save(st); }
 			st.order[key].forEach((si, pos) => {
 				const li = document.createElement('li');
-				li.draggable = true;
-				li.innerHTML = `<span class="n">${pos + 1}.</span><span class="txt">${fmt(it.steps[si].t)}</span><span class="mv"><button type="button" class="up" aria-label="Move up"${pos ? '' : ' disabled'}>↑</button><button type="button" class="dn" aria-label="Move down"${pos < n - 1 ? '' : ' disabled'}>↓</button></span>`;
+				li.className = 'mov'; li.dataset.si = si;
+				li.innerHTML = `<span class="grip" aria-hidden="true">⠿</span><span class="n">${pos + 1}.</span><span class="txt">${fmt(it.steps[si].t)}</span><span class="mv"><button type="button" class="up" aria-label="Move up"${pos ? '' : ' disabled'}>↑</button><button type="button" class="dn" aria-label="Move down"${pos < n - 1 ? '' : ' disabled'}>↓</button></span>`;
 				li.querySelector('.up').addEventListener('click', () => move(pos, pos - 1, '.up'));
 				li.querySelector('.dn').addEventListener('click', () => move(pos, pos + 1, '.dn'));
-				li.addEventListener('dragstart', (e) => { dragFrom = pos; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(pos)); });
-				li.addEventListener('dragover', (e) => { e.preventDefault(); li.classList.add('over'); });
-				li.addEventListener('dragleave', () => li.classList.remove('over'));
-				li.addEventListener('drop', (e) => { e.preventDefault(); if (dragFrom !== null && dragFrom !== pos) move(dragFrom, pos); dragFrom = null; });
-				li.addEventListener('dragend', () => { dragFrom = null; ol.querySelectorAll('.over').forEach(x => x.classList.remove('over')); });
+				li.addEventListener('pointerdown', (e) => drag(e, li));
 				ol.appendChild(li);
 			});
 			btn.hidden = false; res.textContent = '';
