@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Token Basics Quiz</title>
+<meta name="description" content="Multiple-choice quiz on OAuth token basics: opaque tokens vs JWTs, how a JWT is built, header parameters and the standard claims.">
+<script>try { const t = localStorage.getItem('oauth-quiz-mc-v1-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<main>
+<nav class="quizzes" id="quizzes" aria-label="Quizzes"></nav>
+<h1>Token basics: a quiz</h1>
+<p class="lede">What an access token looks like: opaque tokens and JWTs, how a JWT is put together, and what its standard claims mean, in 6 topics and 16 questions. Start here if the other quizzes assume too much. Your first pick counts.</p>
+
+<section class="setup">
+	<div class="part">
+		<h2>Two formats</h2>
+		<p>An authorization server can issue an access token in one of two formats. Both are sent the same way, in an <code>Authorization: Bearer</code> header.</p>
+		<h3>Opaque</h3>
+		<pre class="tok">AegiT0ke2F86PY_D0KJMnA</pre>
+		<p class="cap">A random string with nothing inside. Only the authorization server knows what it stands for.</p>
+		<h3>JWT (JSON Web Token)</h3>
+		<pre class="tok jwt"><span class="jh">eyJhbGciOiJSUzI1NiIsImtpZCI6IjIwMjYtMTEiLCJ0eXAiOiJhdCtqd3QifQ</span>.<span class="jp">eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZSIsInN1YiI6InVzZXItNDIiLCJhdWQiOiJodHRwczovL2FwaS53aWRnZXRzLmV4YW1wbGUiLCJjbGllbnRfaWQiOiJyZXBvcnRzLWFwcCIsInNjb3BlIjoid2lkZ2V0cy5yZWFkIiwiaWF0IjoxNzk2MzEwMDAwLCJleHAiOjE3OTYzMTM2MDAsImp0aSI6IjlmM2MyYTdlIn0</span>.<span class="js">L0rx-CLFif3L8ESnebemTgFmxUzQCSNZa66kdsq-…</span></pre>
+		<p class="cap"><span class="jh">Header</span> . <span class="jp">payload</span> . <span class="js">signature</span> (shortened here; a real one is about 340 characters).</p>
+	</div>
+	<div class="part">
+		<h3>The same JWT, decoded</h3>
+		<div class="decoded">
+			<div><div class="cap"><span class="jh">Header</span></div><pre class="tok">{
+  "alg": "RS256",
+  "kid": "2026-11",
+  "typ": "at+jwt"
+}</pre></div>
+			<div><div class="cap"><span class="jp">Payload</span></div><pre class="tok">{
+  "iss": "https://auth.example",
+  "sub": "user-42",
+  "aud": "https://api.widgets.example",
+  "client_id": "reports-app",
+  "scope": "widgets.read",
+  "iat": 1796310000,
+  "exp": 1796313600,
+  "jti": "9f3c2a7e"
+}</pre></div>
+		</div>
+	</div>
+</section>
+
+<div class="score" aria-live="polite">
+	<span id="progress">0 / 16 answered</span>
+	<div class="bar" aria-hidden="true"><span id="b-good" style="background:var(--good)"></span><span id="b-miss" style="background:var(--miss)"></span></div>
+	<span class="pill good" id="n-good">0 right</span>
+	<span class="pill miss" id="n-miss">0 wrong</span>
+	<button id="reset" class="ctl" type="button">Reset</button>
+</div>
+
+<div id="topics"></div>
+
+<footer>
+	References: <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a> (JWT),
+	<a href="https://www.rfc-editor.org/rfc/rfc7515">RFC 7515</a> (JWS),
+	<a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a> (JWT access tokens),
+	<a href="https://www.rfc-editor.org/rfc/rfc7662">RFC 7662</a> (Introspection),
+	<a href="https://openid.net/specs/openid-connect-core-1_0.html#IDToken">OpenID Connect Core §2</a> (ID token).
+	Your answers stay in this browser only.
+</footer>
+</main>
+
+<script>
+const TOPICS = [
+	{
+		label: 'Formats', title: 'Opaque or JWT?',
+		own: 'What is inside each format, and how does an API find out what a token allows?',
+		items: [
+			{ q: 'An API receives an opaque access token. How does it find out who the token is for and what it allows?', opts: [
+				{ t: 'It base64url-decodes the token and reads the claims.', why: 'There\'s nothing inside to decode. An opaque token is a random handle that points to a record at the authorization server.' },
+				{ t: 'It asks the authorization server, usually through its /introspect endpoint.', ok: true, why: 'Right. The server looks the token up and returns whether it\'s active, plus its scope, client and user.' },
+				{ t: 'It verifies the token\'s signature with the issuer\'s public keys.', why: 'Opaque tokens aren\'t signed. They\'re unguessable random strings, checked by looking them up.' } ] },
+			{ q: 'What\'s the main trade-off of JWT access tokens compared with opaque ones?', opts: [
+				{ t: 'JWTs are more secure because they\'re signed.', why: 'Opaque tokens are just as hard to forge: they\'re random and checked at the server. The signature is what lets an API check a token without asking the server.' },
+				{ t: 'APIs can check them without calling the server, but they can\'t be withdrawn before they expire, and anyone holding one can read the claims.', ok: true, why: 'Right. Opaque tokens are the opposite: a call to the server each time, but revocation takes effect at once and nothing leaks.' },
+				{ t: 'JWTs are smaller, so they\'re cheaper to send.', why: 'They\'re much larger: hundreds of bytes or more, against a few dozen for an opaque token.' } ] }
+		],
+		more: `<p>Opaque tokens are sometimes called <strong>reference tokens</strong>, because they refer to data kept at the server. JWTs are <strong>self-contained</strong>: the data travels with the token. One authorization server can issue either, and a client handles both the same way, since it never looks inside.</p>`
+	},
+	{
+		label: 'Structure', title: 'How a JWT is built',
+		own: 'What are a JWT\'s parts, how is each one encoded, and what does the signature cover?',
+		items: [
+			{ q: 'Put the steps for building a signed JWT in order. Drag them, or use the arrows.', steps: [
+				{ t: 'Write the header and the payload as JSON.', why: 'The header says how the token is signed; the payload holds the claims.' },
+				{ t: 'Encode each of them with base64url.', why: 'This makes them safe to put in URLs and headers. It doesn\'t hide anything.' },
+				{ t: 'Join the two encoded parts with a dot.', why: 'This string, header.payload, is exactly what gets signed.' },
+				{ t: 'Sign that string with the issuer\'s private key.', why: 'The signature covers the header too, so alg and kid can\'t be changed without breaking it.' },
+				{ t: 'Encode the signature with base64url and append it after a second dot.', why: 'The result is header.payload.signature.' } ] },
+			{ q: 'How is base64url different from ordinary base64?', opts: [
+				{ t: 'It encrypts the data so it can be sent in URLs.', why: 'Neither base64 nor base64url encrypts anything. Anyone can decode them.' },
+				{ t: 'It compresses the data first.', why: 'Base64 encodings make data about a third larger. Nothing is compressed.' },
+				{ t: 'It uses - and _ instead of + and /, and drops the = padding, so the result is safe in URLs.', ok: true, why: 'Right. That\'s the whole difference.' } ] },
+			{ q: 'What does a JWT\'s signature cover?', opts: [
+				{ t: 'The encoded header and payload, joined by the dot.', ok: true, why: 'Right. Changing any character of either part breaks the signature.' },
+				{ t: 'Only the payload, since that\'s where the claims are.', why: 'The header is signed too. Otherwise someone could change alg or kid without being noticed.' },
+				{ t: 'The whole token, signature included.', why: 'A signature can\'t cover itself. It\'s computed over header.payload and appended.' } ] },
+			{ q: 'A token has five dot-separated parts instead of three. What is it?', opts: [
+				{ t: 'A broken token: JWTs always have three parts.', why: 'Signed JWTs (JWS) have three. Encrypted ones have five.' },
+				{ t: 'An encrypted JWT (JWE), whose payload can\'t be read without the key.', ok: true, why: 'Right. Its parts are a header, an encrypted key, an IV, the ciphertext and an authentication tag. Most access tokens are signed, not encrypted.' },
+				{ t: 'A JWT signed by several issuers.', why: 'That isn\'t how multiple signatures work, and access tokens have one issuer.' } ] }
+		],
+		more: `<p>"JWT" in everyday use means a signed JWT, technically a JWS in compact form: three base64url parts. Decode the first two and you get plain JSON, as in the scenario above. Encrypted JWTs (JWE) exist, but they're rare for access tokens.</p>`
+	},
+	{
+		label: 'Header', title: 'alg, kid and typ',
+		own: 'What does each header parameter tell whoever checks the token?',
+		items: [
+			{ q: 'What does kid in the header tell an API?', opts: [
+				{ t: 'The public key itself, so the API can verify the token straight away.', why: 'The key isn\'t in the token. If it were, anyone could sign a token with their own key and include it. kid points to a key the issuer publishes.' },
+				{ t: 'Which of the issuer\'s published keys signed the token.', ok: true, why: 'Right. The issuer publishes its public keys as a JWKS, each with a kid, so it can rotate keys without breaking anyone.' },
+				{ t: 'Which client the token was issued to.', why: 'That\'s client_id, in the payload.' } ] },
+			{ q: 'What is typ: at+jwt for?', opts: [
+				{ t: 'It says which signing algorithm was used.', why: 'That\'s alg.' },
+				{ t: 'It\'s required for the token to decode.', why: 'The header decodes the same whatever typ says.' },
+				{ t: 'It marks the token as an access token (RFC 9068), so an API can refuse other JWTs, such as ID tokens.', ok: true, why: 'Right. Without it, an ID token from the same issuer could look like an access token.' } ] }
+		],
+		more: `<table><thead><tr><th>Parameter</th><th>Means</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>alg</code></td><td>The signing algorithm</td><td><code>RS256</code> (RSA with SHA-256), <code>ES256</code> (elliptic curve)</td></tr>
+<tr><td><code>kid</code></td><td>Key ID: which published key signed it</td><td><code>2026-11</code></td></tr>
+<tr><td><code>typ</code></td><td>What kind of JWT this is</td><td><code>at+jwt</code> for access tokens</td></tr></tbody></table>`
+	},
+	{
+		label: 'Claims', title: 'The standard claims',
+		own: 'Name the registered claims in the decoded payload above and say what each one means.',
+		items: [
+			{ q: 'Which claim says who the token is about, usually the user?', opts: [
+				{ t: 'iss', why: 'iss is the issuer: the authorization server that made the token.' },
+				{ t: 'aud', why: 'aud is the audience: who the token is meant for, such as the API.' },
+				{ t: 'sub', ok: true, why: 'Right. The subject. For a token issued to an app acting on its own behalf, it\'s the app.' } ] },
+			{ q: 'An API wants a stable, unique ID for each user from these tokens. What should it use?', opts: [
+				{ t: 'sub on its own.', why: 'sub is only unique within one issuer. Two issuers can both have a user-42.' },
+				{ t: 'iss and sub together.', ok: true, why: 'Right. OpenID Connect guarantees the pair is unique and never reassigned.' },
+				{ t: 'The email claim.', why: 'Emails change, get reused and aren\'t always verified. They\'re for display and contact, not identity.' } ] },
+			{ q: 'iat and exp are 1796310000 and 1796313600. What unit are they in?', opts: [
+				{ t: 'Seconds since 1970-01-01 UTC.', ok: true, why: 'Right. JWT calls this a NumericDate. Here the token is valid for exactly an hour.' },
+				{ t: 'Milliseconds since 1970-01-01 UTC.', why: 'This is a common mix-up, because JavaScript\'s Date.now() is in milliseconds. Read as milliseconds, these would be in January 1970.' },
+				{ t: 'Minutes since the issuer started up.', why: 'They\'re absolute times, so any server can compare them with its own clock.' } ] },
+			{ q: 'What is the jti claim for?', opts: [
+				{ t: 'The version of the JWT format.', why: 'There\'s no version claim. The format is identified by typ and the structure.' },
+				{ t: 'A unique ID for this token, so a server can spot it being reused or track it for revocation.', ok: true, why: 'Right. "JWT ID".' },
+				{ t: 'The issuer\'s tenant or realm.', why: 'That would be part of iss, or a custom claim.' } ] }
+		],
+		more: `<table><thead><tr><th>Claim</th><th>Name</th><th>Means</th></tr></thead><tbody>
+<tr><td><code>iss</code></td><td>Issuer</td><td>Who made the token</td></tr>
+<tr><td><code>sub</code></td><td>Subject</td><td>Who it's about, usually the user</td></tr>
+<tr><td><code>aud</code></td><td>Audience</td><td>Who it's for: a string, or an array of several</td></tr>
+<tr><td><code>exp</code></td><td>Expiration time</td><td>Reject it at or after this time</td></tr>
+<tr><td><code>nbf</code></td><td>Not before</td><td>Reject it before this time</td></tr>
+<tr><td><code>iat</code></td><td>Issued at</td><td>When it was made</td></tr>
+<tr><td><code>jti</code></td><td>JWT ID</td><td>A unique ID for this token</td></tr></tbody></table>
+<p>These are the registered claims from RFC 7519. All of them are optional in JWTs in general; profiles such as JWT access tokens and ID tokens make some of them required.</p>`
+	},
+	{
+		label: 'Access token claims', title: 'client_id and scope',
+		own: 'What do the claims beyond the registered ones say about the app and what it may do?',
+		items: [
+			{ q: 'Which claim in a JWT access token says which app the token was issued to?', opts: [
+				{ t: 'sub', why: 'sub is the user the app is acting for. It\'s the app only when no user is involved.' },
+				{ t: 'client_id', ok: true, why: 'Right. RFC 9068 makes it required in JWT access tokens.' },
+				{ t: 'aud', why: 'aud is who the token is for, such as the API, not who received it.' } ] },
+			{ q: 'How is scope written in a JWT access token?', opts: [
+				{ t: 'As a JSON array, like ["widgets.read", "widgets.write"].', why: 'Some issuers use an array under their own name (such as scp), but the standard scope claim is one string.' },
+				{ t: 'As one string of values separated by spaces, like "widgets.read widgets.write".', ok: true, why: 'Right. The same format as the scope parameter in OAuth requests.' },
+				{ t: 'As values separated by commas.', why: 'OAuth always separates scopes with spaces.' } ] }
+		],
+		more: `<p>RFC 9068 requires <code>iss</code>, <code>exp</code>, <code>aud</code>, <code>sub</code>, <code>client_id</code>, <code>iat</code> and <code>jti</code> in a JWT access token, and it should include <code>scope</code> when scopes were requested. Issuers often add their own claims too, such as roles or a tenant.</p>`
+	},
+	{
+		label: 'ID token claims', title: 'What OpenID Connect adds',
+		own: 'Which claims does an ID token carry that an access token usually doesn\'t, and what is each for?',
+		items: [
+			{ q: 'Which claim lets the app check that an ID token belongs to the sign-in it just started?', opts: [
+				{ t: 'nonce', ok: true, why: 'Right. The app sends a random nonce in the sign-in request and checks it comes back in the ID token, so an old or injected ID token is rejected.' },
+				{ t: 'jti', why: 'jti identifies the token, but the app has no way to know which jti to expect.' },
+				{ t: 'state', why: 'state is a parameter of the redirect, not a claim in the ID token. It protects the redirect; nonce protects the token.' } ] },
+			{ q: 'An ID token has iat of 10:00 and auth_time of 08:15. What does that mean?', opts: [
+				{ t: 'The token was issued at 08:15 and delivered at 10:00.', why: 'iat is when the token was made. auth_time is about the user, not the token.' },
+				{ t: 'The token is invalid: auth_time must equal iat.', why: 'They\'re often different. A silent sign-in reuses an existing session.' },
+				{ t: 'The user last actually signed in at 08:15; at 10:00 the server reused that session to issue the token.', ok: true, why: 'Right. An app that needs a recent sign-in, say for a payment, can check auth_time and ask the user to sign in again.' } ] }
+		],
+		more: `<p>An ID token is always a JWT, and it's for the app, not for APIs: its <code>aud</code> is the app's <code>client_id</code>. Besides the registered claims it can carry <code>nonce</code>, <code>auth_time</code>, <code>azp</code> (the app it was issued to, when there are several audiences) and profile claims such as <code>name</code> and <code>email</code>.</p>`
+	}
+];
+const STORE = 'oauth-quiz-basics-v1';
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

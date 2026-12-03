@@ -128,3 +128,14 @@ footer a { color: var(--accent); }
 .themes button { font: inherit; font-size: 0.85rem; padding: 4px 11px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .themes button + button { border-left: 1px solid var(--border); }
 .themes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tok { font-family: ui-monospace, SFMono-Regular, Menlo, "DejaVu Sans Mono", monospace; font-size: 0.85rem; line-height: 1.55; background: var(--code-bg); border-radius: 8px; padding: 12px 14px; margin: 0 0 8px; overflow-x: auto; }
+.tok.jwt { white-space: pre-wrap; word-break: break-all; }
+.jh { color: var(--miss); }
+.jp { color: var(--accent); }
+.js { color: var(--good); }
+.cap .jh, .cap .jp, .cap .js { font-weight: 600; }
+.setup h3 + .tok { margin-top: 4px; }
+.setup .cap + h3 { margin-top: 20px; }
+.decoded { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; align-items: start; }
+.decoded .cap { margin: 0 0 4px; }
+@media (max-width: 560px) { .decoded { grid-template-columns: 1fr; } }

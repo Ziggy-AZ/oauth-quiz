@@ -1,5 +1,6 @@
 // Shared by every quiz page: the page defines STORE and TOPICS before loading this file.
 const QUIZZES = [
+	{ href: 'basics.html', file: 'basics.html', title: 'Token basics', store: 'oauth-quiz-basics-v1' },
 	{ href: './', file: 'index.html', title: 'Browser flow', store: 'oauth-quiz-mc-v1' },
 	{ href: 'tokens.html', file: 'tokens.html', title: 'Tokens', store: 'oauth-quiz-tokens-v1' }
 ];
@@ -28,7 +29,7 @@ function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch
 let st = load(); st.picks = st.picks || {}; st.own = st.own || {}; st.order = st.order || {};
 
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-const CODE = /(code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b(?! server)|\baud\b|\biss\b|\bexp\b|\bnbf\b|\bkid\b|\balg\b|\btyp\b|\bjti\b|\bsub\b|\bazp\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|\/introspect|\/revoke|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required|grant_type=\w+|refresh_token|id_token|access_token|expires_in|invalid_token|insufficient_scope|"active": ?(?:true|false)|at\+jwt|RS256|ES256|HS256|\bnone\b(?= algorithm)|scope=\w+(?:\.\w+)*)/g;
+const CODE = /(code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b(?! server)|\baud\b|\biss\b|\bexp\b|\bnbf\b|\bkid\b|\balg\b|\btyp\b|\bjti\b|\bsub\b|\bazp\b|\biat\b|\bnonce\b|auth_time|\bscp\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|\/introspect|\/revoke|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required|grant_type=\w+|refresh_token|id_token|access_token|expires_in|invalid_token|insufficient_scope|"active": ?(?:true|false)|at\+jwt|RS256|ES256|HS256|\bnone\b(?= algorithm)|scope=\w+(?:\.\w+)*)/g;
 const fmt = (s) => esc(s).replace(CODE, '<code>$1</code>');
 
 function shuffled(n) {
