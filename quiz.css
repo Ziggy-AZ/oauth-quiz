@@ -25,7 +25,7 @@ p { margin: 0 0 0.75em; }
 /* Bold text is dimmer than body text in dark mode, and semibold rather than bold, so it doesn't glare. */
 strong, b, th, h1, h2, .item .stem, .diagram .t-h { font-weight: 600; color: var(--text-strong); }
 .diagram .t-h { fill: var(--text-strong); }
-main { max-width: 740px; margin: 0 auto; padding: 32px 20px 96px; }
+main { max-width: 840px; margin: 0 auto; padding: 32px 20px 96px; }
 h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
 .lede { color: var(--muted); margin: 0 0 28px; font-size: 1.05rem; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, "DejaVu Sans Mono", monospace; font-size: 0.86em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }

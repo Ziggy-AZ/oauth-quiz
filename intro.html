@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Basics Quiz</title>
+<meta name="description" content="Multiple-choice quiz on OAuth basics: the four roles, what OAuth is for, public and confidential clients, scopes and consent, and which grant to use.">
+<script>try { const t = localStorage.getItem('oauth-quiz-mc-v1-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<main>
+<nav class="quizzes" id="quizzes" aria-label="Quizzes"></nav>
+<h1>OAuth basics: a quiz</h1>
+<p class="lede">Who's who in OAuth and how an app gets access: the four roles, what OAuth is for, clients, scopes and consent, and which grant to use, in 6 topics and 19 questions. Start here if you're new to OAuth. Your first pick counts.</p>
+
+<section class="setup">
+	<div class="part">
+		<h2>The scenario</h2>
+		<p>A reports app draws charts from a user's widgets, which are kept by a separate widgets API. The user wants the app to read their widgets, without giving it their password.</p>
+		<dl class="cast">
+			<dt>User</dt><dd>The <strong>resource owner</strong>: the person whose widgets these are, and who can grant access to them.</dd>
+			<dt>Reports app</dt><dd><code>reports.example</code>, the <strong>client</strong>: the app that wants access. It runs on its own server.</dd>
+			<dt>auth.example</dt><dd>The <strong>authorization server</strong>: signs the user in, asks them to approve, and issues tokens.</dd>
+			<dt>Widgets API</dt><dd><code>api.widgets.example</code>, the <strong>resource server</strong>: holds the widgets and accepts access tokens.</dd>
+		</dl>
+		<ul class="facts">
+			<li>The reports app is registered at <code>auth.example</code> with a <code>client_id</code>, a client secret and one redirect URI, <code>https://reports.example/callback</code>.</li>
+			<li>The widgets API defines two scopes: <code>widgets.read</code> and <code>widgets.write</code>.</li>
+		</ul>
+	</div>
+	<div class="part">
+		<h3>How the four roles fit together</h3>
+	<div class="diagram"><svg viewBox="0 0 720 300" role="img" aria-labelledby="ro-t"><title id="ro-t">The user uses the reports app and approves it at the authorization server. The reports app gets an access token from the authorization server and calls the widgets API with it. The API trusts the authorization server's signing keys.</title><defs><marker id="ro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+		<rect class="bx" x="20" y="20" width="220" height="64" rx="8"/><text class="t-h" x="130" y="46" text-anchor="middle">User</text><text class="t-s" x="130" y="68" text-anchor="middle">resource owner</text>
+		<rect class="bx" x="480" y="20" width="220" height="64" rx="8"/><text class="t-h" x="590" y="46" text-anchor="middle">auth.example</text><text class="t-s" x="590" y="68" text-anchor="middle">authorization server</text>
+		<rect class="bx-acc" x="20" y="216" width="220" height="64" rx="8"/><text class="t-h" x="130" y="242" text-anchor="middle">Reports app</text><text class="t-s" x="130" y="264" text-anchor="middle">client</text>
+		<rect class="bx" x="480" y="216" width="220" height="64" rx="8"/><text class="t-h" x="590" y="242" text-anchor="middle">Widgets API</text><text class="t-s" x="590" y="264" text-anchor="middle">resource server</text>
+		<line class="ar" x1="240" y1="52" x2="476" y2="52" marker-end="url(#ro)"/><text x="358" y="44" text-anchor="middle">signs in and approves</text>
+		<line class="ar" x1="130" y1="84" x2="130" y2="212" marker-end="url(#ro)"/><text x="142" y="152">uses</text>
+		<line class="ar ret" x1="476" y1="74" x2="244" y2="228" marker-end="url(#ro)"/><text x="372" y="172">access token</text>
+		<line class="ar acc" x1="240" y1="256" x2="476" y2="256" marker-end="url(#ro)"/><text x="358" y="248" text-anchor="middle">calls with the token</text>
+		<line class="ar ret" x1="590" y1="84" x2="590" y2="212" marker-end="url(#ro)"/><text class="t-s" x="602" y="144">trusts its</text><text class="t-s" x="602" y="162">signing keys</text>
+	</svg></div>
+	<p class="cap">The user never gives the reports app a password. The app gets a token that allows only what the user approved, and the API checks that token on every call.</p>
+	</div>
+</section>
+
+<div class="score" aria-live="polite">
+	<span id="progress">0 / 19 answered</span>
+	<div class="bar" aria-hidden="true"><span id="b-good" style="background:var(--good)"></span><span id="b-miss" style="background:var(--miss)"></span></div>
+	<span class="pill good" id="n-good">0 right</span>
+	<span class="pill miss" id="n-miss">0 wrong</span>
+	<button id="reset" class="ctl" type="button">Reset</button>
+</div>
+
+<div id="topics"></div>
+
+<footer>
+	References: <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a> (OAuth 2.0),
+	<a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> (OAuth 2.0 Security BCP),
+	<a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a> (PKCE),
+	<a href="https://www.rfc-editor.org/rfc/rfc8628">RFC 8628</a> (Device authorization grant),
+	<a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core</a>.
+	Your answers stay in this browser only.
+</footer>
+</main>
+
+<script>
+const TOPICS = [
+	{
+		label: 'Roles', title: 'Who\'s who',
+		own: 'Name the four roles in the scenario, and say what each one does.',
+		items: [
+			{ q: 'In this scenario, which role does the widgets API play?', opts: [
+				{ t: 'Resource owner, since it keeps the widgets.', why: 'The resource owner is the person who owns the data and can grant access to it: the user. The API only keeps it.' },
+				{ t: 'Authorization server.', why: 'It accepts tokens; it doesn\'t issue them. auth.example issues them.' },
+				{ t: 'Resource server.', ok: true, why: 'Right. It holds the protected resources (the widgets) and accepts access tokens to reach them.' } ] },
+			{ q: 'Which is the client, in OAuth terms?', opts: [
+				{ t: 'The user\'s browser.', why: 'The browser carries the redirects, but the client is the application that gets the token and uses it.' },
+				{ t: 'The reports app.', ok: true, why: 'Right. "Client" means the app asking for access, whether it runs on a server, in a browser or on a phone.' },
+				{ t: 'The widgets API, because it\'s a client of the authorization server when it checks tokens.', why: 'It may call the authorization server, but its OAuth role is resource server. The client is the app the user grants access to.' } ] },
+			{ q: 'Can the authorization server and the resource server be the same software?', opts: [
+				{ t: 'No, the spec requires two separate servers.', why: 'The spec allows them to be one server. It only describes them as separate roles.' },
+				{ t: 'Yes. They\'re roles, not machines; a platform with its own API often plays both.', ok: true, why: 'Right. Keeping the roles apart in your head still helps: issuing tokens and accepting them are different jobs.' },
+				{ t: 'Only if the API uses opaque tokens.', why: 'Token format doesn\'t decide it. A server that issues tokens can also accept them, in any format.' } ] }
+		],
+		more: `<table><thead><tr><th>Role</th><th>In the scenario</th><th>Its job</th></tr></thead><tbody>
+<tr><td><strong>Resource owner</strong></td><td>The user</td><td>Owns the data and decides who may use it</td></tr>
+<tr><td><strong>Client</strong></td><td>The reports app</td><td>Asks for access, then uses the token</td></tr>
+<tr><td><strong>Authorization server</strong></td><td><code>auth.example</code></td><td>Signs the user in, gets their approval, issues tokens</td></tr>
+<tr><td><strong>Resource server</strong></td><td>The widgets API</td><td>Checks tokens and serves the data</td></tr></tbody></table>`
+	},
+	{
+		label: 'Purpose', title: 'What OAuth is for',
+		own: 'What problem does OAuth solve, and what doesn\'t it do on its own?',
+		items: [
+			{ q: 'Why shouldn\'t the reports app just ask for the user\'s password to the widgets service?', opts: [
+				{ t: 'It could; OAuth only makes it more convenient.', why: 'It\'s about more than convenience. With the password, the app could do anything the user can, for as long as the password works, and the only way to stop it is to change the password.' },
+				{ t: 'With a token, the app gets limited access that can be withdrawn on its own, and never sees the password.', ok: true, why: 'Right. That\'s delegation: the user grants specific access to one app, and can take it back without affecting anything else.' },
+				{ t: 'Passwords can\'t be sent safely over HTTPS.', why: 'They can, every time someone signs in. The problem is handing them to a third party.' } ] },
+			{ q: 'The reports app has an access token for the widgets API. Does that tell the app who the user is?', opts: [
+				{ t: 'Yes: an access token proves who signed in.', why: 'An access token is for the API, and the app isn\'t meant to read it. It may not even say who the user is.' },
+				{ t: 'Yes, if it\'s a JWT, because sub is the user.', why: 'Even a JWT access token is meant for the API: its format can change, and a token issued to a different app would look just the same. Use an ID token, whose aud is your app.' },
+				{ t: 'Not reliably. OAuth is about access (authorization); sign-in (authentication) is what OpenID Connect adds, with an ID token.', ok: true, why: 'Right. OpenID Connect is a layer on top of OAuth: the same flow, plus an id_token that tells the app who signed in.' } ] },
+			{ q: 'Who decides whether the reports app gets access?', opts: [
+				{ t: 'The widgets API, when the app first calls it.', why: 'The API only checks the token it\'s given. The decision was made earlier, at the authorization server.' },
+				{ t: 'The user, on the authorization server\'s page, within any limits the server sets.', ok: true, why: 'Right. The user approves (gives consent) at the authorization server, not in the app. An admin may also have approved or blocked apps in advance.' },
+				{ t: 'The reports app, by choosing which scopes to request.', why: 'The app asks; it doesn\'t decide. The user can refuse, and the server can grant fewer scopes than requested.' } ] }
+		],
+		more: `<p>OAuth is <strong>delegated authorization</strong>: the user lets an app act on their behalf, within limits, without sharing their credentials. It says nothing on its own about who the user is. <strong>OpenID Connect</strong> adds that, with an ID token for the app; the other quizzes come back to the difference between the two tokens.</p>`
+	},
+	{
+		label: 'Flow', title: 'The authorization code flow',
+		own: 'Walk through how the reports app gets its first token, and say which steps pass through the browser.',
+		items: [
+			{ q: 'Put the steps in order. Drag them, or use the arrows. It counts as right only if every step is in place.', steps: [
+				{ t: 'The user clicks "Connect widgets" in the reports app.', why: 'It starts with the user asking the app to do something that needs access.' },
+				{ t: 'The app redirects the browser to /authorize on auth.example, with its client_id, redirect URI, the scope it wants and a state value.', why: 'The app never shows a sign-in form of its own; the user signs in at the authorization server.' },
+				{ t: 'The user signs in at auth.example and approves widgets.read.', why: 'The password goes only to the authorization server.' },
+				{ t: 'auth.example redirects the browser back to the redirect URI with a code and the same state.', why: 'The code is short-lived and single-use. It travels through the browser, so it isn\'t the token itself.' },
+				{ t: 'The app\'s server sends the code and its client secret to /token, and gets an access token back.', why: 'A direct server-to-server request, so the token never passes through the browser.' },
+				{ t: 'The app calls the widgets API with the access token.', why: 'In the Authorization: Bearer header of each request.' },
+				{ t: 'The API checks the token, and returns the user\'s widgets.', why: 'It checks who issued it, that it hasn\'t expired, that it\'s meant for this API, and that its scope allows the request.' } ] },
+			{ q: 'Why does the authorization server send a code through the browser, rather than the access token itself?', opts: [
+				{ t: 'Access tokens are too long to fit in a URL.', why: 'They\'d fit. The old implicit grant did exactly that, which is one reason it\'s no longer recommended.' },
+				{ t: 'URLs leak, through history, logs and the Referer header. A code is single-use, short-lived and useless without the client\'s secret or PKCE proof.', ok: true, why: 'Right. The browser is the front channel, which anyone can see or tamper with. The token comes over the back channel: the direct request to /token.' },
+				{ t: 'So the user can\'t see the token.', why: 'The user isn\'t the threat: they approved it. The risk is everyone else who can read or forge URLs.' } ] }
+		],
+		more: `<table><thead><tr><th>Channel</th><th>Goes through</th><th>Carries</th></tr></thead><tbody>
+<tr><td><strong>Front channel</strong></td><td>The browser, as redirects</td><td>The request to /authorize, and the code coming back</td></tr>
+<tr><td><strong>Back channel</strong></td><td>A direct HTTPS request from the client</td><td>The code exchange at /token, and the tokens</td></tr></tbody></table>
+<p>The Browser flow quiz goes through this flow for an app that runs in the browser, where there's no server to keep a secret.</p>`
+	},
+	{
+		label: 'Clients', title: 'Public and confidential clients',
+		own: 'What makes a client confidential or public, and what does the authorization server know about it in advance?',
+		items: [
+			{ q: 'Which of these is a public client?', opts: [
+				{ t: 'Any app that members of the public can use.', why: '"Public" isn\'t about who uses the app. It means the client can\'t keep a credential secret.' },
+				{ t: 'The reports app\'s server.', why: 'Its code and credentials stay on its own server, so it can keep a secret: it\'s a confidential client.' },
+				{ t: 'A single-page app that runs entirely in the browser.', ok: true, why: 'Right. Anything shipped to the user\'s device can be inspected, so it can\'t keep a secret. Mobile and desktop apps are public clients too.' } ] },
+			{ q: 'A mobile app ships with a client secret built in. What does that secret prove?', opts: [
+				{ t: 'That requests come from the genuine app.', why: 'Anyone can extract the secret from the app package and use it. A secret shipped to every device isn\'t secret.' },
+				{ t: 'Not much: anyone can extract it, so the app is still a public client and needs PKCE.', ok: true, why: 'Right. Public clients protect the code with PKCE, a one-time proof made fresh for each sign-in, not with a shared secret.' },
+				{ t: 'That the user is who they say they are.', why: 'Client credentials identify the app, never the user. The user proves who they are to the authorization server.' } ] },
+			{ q: 'Why does the authorization server require the redirect URI to be registered in advance, and to match exactly?', opts: [
+				{ t: 'So codes and tokens go only to the app\'s own address, not to one an attacker put in the request.', ok: true, why: 'Right. If any URI were accepted, a crafted link could send the user\'s code to the attacker. Exact matching avoids the loopholes of prefix and wildcard rules.' },
+				{ t: 'It only matters for confidential clients.', why: 'It matters most for public clients, which have no secret: the redirect URI is one of the few things that ties the response to the real app.' },
+				{ t: 'So the server can check the app\'s TLS certificate.', why: 'The server doesn\'t check the app\'s certificate. Registration is about where the browser gets sent.' } ] },
+			{ q: 'Is the client_id a secret?', opts: [
+				{ t: 'Yes: anyone who has it can get tokens as the app.', why: 'It\'s in every /authorize URL, so anyone can see it. Getting a token also needs the user\'s approval, and for a confidential client, its secret.' },
+				{ t: 'For public clients yes, since they have nothing else.', why: 'Having nothing else doesn\'t make it secret: it\'s still in every URL the browser loads. That\'s why public clients rely on PKCE and an exact redirect URI.' },
+				{ t: 'No. It names the app, like a username, but proves nothing on its own.', ok: true, why: 'Right. A confidential client also proves who it is at /token, with a secret or a signed assertion.' } ] }
+		],
+		more: `<table><thead><tr><th></th><th>Confidential</th><th>Public</th></tr></thead><tbody>
+<tr><td><strong>Examples</strong></td><td>Server-side web apps, backend services</td><td>Single-page apps, mobile and desktop apps</td></tr>
+<tr><td><strong>Can keep a secret</strong></td><td>Yes</td><td>No</td></tr>
+<tr><td><strong>Proves itself at /token with</strong></td><td>A client secret, or a signed assertion</td><td>Nothing; PKCE protects the code instead</td></tr></tbody></table>
+<p>Current advice is PKCE for every client, confidential ones included.</p>`
+	},
+	{
+		label: 'Scopes', title: 'Scopes and consent',
+		own: 'What does a scope limit, and how does it combine with what the user is allowed to do?',
+		items: [
+			{ q: 'The user can edit their widgets, and approves the reports app for widgets.read. What can the app do?', opts: [
+				{ t: 'Read and edit them, since the user can.', why: 'The scope limits the app to what the user approved, not everything the user could do.' },
+				{ t: 'Read them, but not edit them.', ok: true, why: 'Right. A token carries the access the user delegated, and no more.' },
+				{ t: 'Read every user\'s widgets.', why: 'The token acts for this user. A scope narrows what the app may do with the user\'s access; it doesn\'t reach other users\' data.' } ] },
+			{ q: 'A user who can only view widgets approves an app for widgets.write, and the server grants it. Can the app now edit widgets?', opts: [
+				{ t: 'Yes, because the token says widgets.write.', why: 'A scope says what the app may do on the user\'s behalf. The API still applies the user\'s own permissions.' },
+				{ t: 'Yes, until the token expires.', why: 'Expiry limits how long a token works, not what it allows.' },
+				{ t: 'No. The API should allow an action only if both the scope and the user\'s own permissions allow it.', ok: true, why: 'Right. In effect, the app gets the overlap of the two: never more than the user has.' } ] },
+			{ q: 'Why should the reports app request only widgets.read, when that\'s all it needs?', opts: [
+				{ t: 'A leaked token can do less harm, and users are more likely to approve a short request.', ok: true, why: 'Right. Least privilege: ask for what you need now, and ask for more when a feature needs it.' },
+				{ t: 'Narrower scopes get longer-lived tokens.', why: 'The authorization server sets token lifetimes; scope doesn\'t change them.' },
+				{ t: 'Servers reject requests for more than one scope.', why: 'Several scopes, separated by spaces, are normal.' } ] },
+			{ q: 'The app asked for widgets.read widgets.write, but the token response says scope=widgets.read. What happened?', opts: [
+				{ t: 'The token is broken; the app should retry until it gets both.', why: 'Retrying won\'t change the user\'s choice or the server\'s policy. The response is valid.' },
+				{ t: 'The user or the server granted less than requested; the app should work with what it got.', ok: true, why: 'Right. The server returns scope when it differs from the request, so the app mustn\'t assume it got everything it asked for.' },
+				{ t: 'widgets.write is included anyway, since it was requested.', why: 'Only what the response lists was granted. A write call would fail with insufficient_scope.' } ] }
+		],
+		more: `<p>Scope names are defined by whoever runs the API; OAuth only says they're strings, separated by spaces. The consent screen shows them to the user in plain words. Many servers remember consent, so the user is asked only the first time or when the app asks for more.</p>`
+	},
+	{
+		label: 'Grants', title: 'Which grant?',
+		own: 'Match each kind of app to the grant it should use, and say which grants are no longer recommended.',
+		items: [
+			{ q: 'A nightly job copies data between two of your own services, with no user involved. Which grant?', opts: [
+				{ t: 'Client credentials.', ok: true, why: 'Right. The service authenticates as itself and gets a token for its own access.' },
+				{ t: 'Authorization code.', why: 'That needs a user in a browser to sign in and approve.' },
+				{ t: 'The password grant, with a service account\'s password.', why: 'The password grant is deprecated, and passing passwords around is what OAuth avoids. A client\'s own credentials are made for this.' } ] },
+			{ q: 'A single-page app in the browser needs tokens for a user. What\'s recommended today?', opts: [
+				{ t: 'The implicit grant, since it returns the token straight in the redirect.', why: 'That puts the token in the URL, where it can leak, and it\'s no longer recommended (OAuth 2.0 Security BCP).' },
+				{ t: 'Client credentials, with the secret in the JavaScript.', why: 'Code in the browser can\'t keep a secret, and client credentials gives the app its own access, not the user\'s.' },
+				{ t: 'Authorization code with PKCE.', ok: true, why: 'Right. It\'s now recommended for every kind of client.' } ] },
+			{ q: 'A smart TV app needs the user to sign in, but typing a password with a remote is painful. Which grant fits?', opts: [
+				{ t: 'The password grant: the TV asks once and keeps the password.', why: 'Deprecated, and the TV would hold the user\'s password. It also can\'t handle multi-factor sign-in.' },
+				{ t: 'The device authorization grant: the TV shows a short code, and the user approves on their phone.', ok: true, why: 'Right. The TV polls /token until the user has approved (RFC 8628).' },
+				{ t: 'The implicit grant, since the TV has no server.', why: 'Implicit still needs a browser on the device for the user to sign in, and it\'s deprecated.' } ] }
+		],
+		more: `<table><thead><tr><th>Grant</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><strong>Authorization code + PKCE</strong></td><td>Any app acting for a user who can sign in with a browser</td></tr>
+<tr><td><strong>Client credentials</strong></td><td>A service acting for itself, with no user</td></tr>
+<tr><td><strong>Device authorization</strong></td><td>Devices with no browser or keyboard: TVs, consoles, command-line tools</td></tr>
+<tr><td><strong>Refresh token</strong></td><td>Getting a new access token without asking the user again</td></tr>
+<tr><td>Implicit, password</td><td>Neither: both are deprecated, and dropped from OAuth 2.1</td></tr></tbody></table>`
+	}
+];
+const STORE = 'oauth-quiz-intro-v1';
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>

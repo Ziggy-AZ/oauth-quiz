@@ -1,7 +1,12 @@
-# OAuth in the browser: a quiz
+# OAuth quizzes
 
-A multiple-choice quiz on how a browser app gets, scopes and keeps OAuth 2.0 access tokens: public clients, PKCE, `state`, resource indicators (`aud`), silent auth with `prompt=none`, `postMessage` and token storage.
+Multiple-choice quizzes on OAuth 2.0, from the basics to the details:
+
+- **OAuth basics** (`intro.html`): the four roles, what OAuth is for, public and confidential clients, scopes and consent, and which grant to use.
+- **Token basics** (`basics.html`): opaque tokens and JWTs, how a JWT is built, and the standard claims.
+- **Browser flow** (`index.html`): how a browser app gets, scopes and keeps access tokens: PKCE, `state`, resource indicators (`aud`), silent auth with `prompt=none`, `postMessage` and token storage.
+- **Tokens in practice** (`tokens.html`): validating tokens, introspection, ID vs access tokens, refresh and revocation.
 
 Live: https://ziggy-az.github.io/oauth-quiz/
 
-One static `index.html`, no dependencies. Answers stay in your browser.
+Static pages sharing `quiz.js` and `quiz.css`, no dependencies. Answers stay in your browser.
