@@ -86,10 +86,10 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 .diagram .t-bad { fill: var(--miss); font-weight: 600; }
 .diagram .t-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .diagram .cap { font-size: 0.85rem; color: var(--muted); margin: 4px 0 0; }
-.seq { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.seq { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; position: relative; }
 .seq li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 0.95rem; }
 .seq li.mov { cursor: grab; user-select: none; -webkit-user-select: none; }
-.seq li.dragging { cursor: grabbing; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 4px 14px rgba(0,0,0,0.15); position: relative; z-index: 1; }
+.seq li.dragging { cursor: grabbing; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 6px 18px rgba(0,0,0,0.18); position: relative; z-index: 1; transition: none !important; }
 .seq .grip { color: var(--muted); touch-action: none; padding: 0 2px; font-size: 1.1rem; line-height: 1.3; }
 .seq li.right { background: var(--good-soft); border-color: var(--good); }
 .seq li.wrong { background: var(--miss-soft); border-color: var(--miss); }
@@ -346,14 +346,31 @@ function renderOrder(it, key, div) {
 		if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
 		e.preventDefault();
 		li.classList.add('dragging');
+		const grabY = e.clientY - li.getBoundingClientRect().top;
+		// Layout positions (ignore transforms), so rows that are still sliding don't confuse the hit test.
+		const top = (r) => ol.getBoundingClientRect().top + r.offsetTop;
 		const renumber = () => [...ol.children].forEach((r, i) => { r.querySelector('.n').textContent = (i + 1) + '.'; });
+		const slide = (mutate) => {
+			const rows = [...ol.children].filter(r => r !== li), was = rows.map(r => r.offsetTop);
+			mutate();
+			rows.forEach((r, i) => {
+				const d = was[i] - r.offsetTop;
+				if (!d) return;
+				r.style.transition = 'none'; r.style.transform = `translateY(${d}px)`;
+				r.offsetHeight;
+				r.style.transition = 'transform 150ms ease'; r.style.transform = '';
+			});
+		};
 		const onMove = (ev) => {
 			if (ev.clientY < 60) window.scrollBy(0, -12); else if (ev.clientY > innerHeight - 60) window.scrollBy(0, 12);
-			const over = [...ol.children].find(r => { if (r === li) return false; const b = r.getBoundingClientRect(); return ev.clientY >= b.top && ev.clientY <= b.bottom; });
-			if (!over) return;
-			const b = over.getBoundingClientRect();
-			ol.insertBefore(li, ev.clientY < b.top + b.height / 2 ? over : over.nextSibling);
-			renumber();
+			const y = ev.clientY, rows = [...ol.children], first = rows[0], last = rows[rows.length - 1];
+			const over = rows.find(r => r !== li && y >= top(r) && y <= top(r) + r.offsetHeight);
+			let ref;
+			if (over) ref = y < top(over) + over.offsetHeight / 2 ? over : over.nextSibling;
+			else if (y < top(first)) ref = first;
+			else if (y > top(last) + last.offsetHeight) ref = null;
+			if (ref !== undefined && ref !== li && ref !== li.nextSibling) { slide(() => ol.insertBefore(li, ref)); renumber(); }
+			li.style.transform = `translateY(${y - grabY - top(li)}px)`;
 		};
 		const onUp = () => {
 			document.removeEventListener('pointermove', onMove);
