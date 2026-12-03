@@ -86,6 +86,22 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord
 .diagram .t-bad { fill: var(--miss); font-weight: 600; }
 .diagram .t-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .diagram .cap { font-size: 0.85rem; color: var(--muted); margin: 4px 0 0; }
+.seq { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.seq li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 0.95rem; }
+.seq li[draggable="true"] { cursor: grab; }
+.seq li.over { border-color: var(--accent); background: var(--accent-soft); }
+.seq li.right { background: var(--good-soft); border-color: var(--good); }
+.seq li.wrong { background: var(--miss-soft); border-color: var(--miss); }
+.seq .n { color: var(--muted); min-width: 1.5em; font-variant-numeric: tabular-nums; }
+.seq .txt { flex: 1; }
+.seq .mark { font-weight: 700; }
+.seq li.right .mark { color: var(--good); }
+.seq li.wrong .mark { color: var(--miss); }
+.seq .why { display: block; margin-top: 4px; font-size: 0.88rem; }
+.seq .mv { display: flex; gap: 4px; flex-shrink: 0; }
+.seq .mv button { font: inherit; font-size: 0.85rem; line-height: 1; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.seq .mv button:disabled { opacity: 0.35; cursor: default; }
+.seq-ctl { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.92rem; }
 footer { color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
 footer a { color: var(--accent); }
 </style>
@@ -93,7 +109,7 @@ footer a { color: var(--accent); }
 <body>
 <main>
 <h1>OAuth in the browser: a quiz</h1>
-<p class="lede">How a browser app gets, scopes and keeps OAuth 2.0 access tokens, in 8 topics and 16 questions. The wrong answers are common misconceptions, and each one explains why it's wrong. Your first pick counts.</p>
+<p class="lede">How a browser app gets, scopes and keeps OAuth 2.0 access tokens, in 9 topics and 20 questions, ending with putting the whole flow in order. The wrong answers are common misconceptions, and each one explains why it's wrong. Your first pick counts.</p>
 
 <section class="setup">
 	<h2>The scenario</h2>
@@ -102,7 +118,7 @@ footer a { color: var(--accent); }
 </section>
 
 <div class="score" aria-live="polite">
-	<span id="progress">0 / 16 answered</span>
+	<span id="progress">0 / 20 answered</span>
 	<div class="bar" aria-hidden="true"><span id="b-good" style="background:var(--good)"></span><span id="b-miss" style="background:var(--miss)"></span></div>
 	<span class="pill good" id="n-good">0 right</span>
 	<span class="pill miss" id="n-miss">0 wrong</span>
@@ -247,16 +263,118 @@ const TOPICS = [
 				{ t: 'Sorting hashes the key.', why: 'Sorting just puts the values in order.' } ] }
 		],
 		more: `<p>A token for A must never be handed to a client asking for B. Sorting makes the key depend on the set of resources, not the order they were passed in.</p>`
+	},
+	{
+		label: 'Order', title: 'Putting the flow together',
+		own: 'Walk through the whole flow, from the cache miss to the API\'s answer. At each step, who checks what?',
+		items: [
+			{ q: 'Put the steps in order, from the cache miss to the API\'s answer. Drag them, or use the arrows. It counts as right only if every step is in place.', steps: [
+				{ t: 'The widget looks in its token cache under a key built from the sorted resources, and finds nothing.', why: 'Always first: if a valid token for these resources is cached, no flow is needed.' },
+				{ t: 'It generates a random code_verifier and state, and hashes the verifier into a code_challenge.', why: 'Both must exist before the /authorize URL can be built. The verifier stays in memory until /token.' },
+				{ t: 'It points a hidden iframe at /authorize with client_id, code_challenge, state, resource and prompt=none.', why: 'Only the hash travels in this URL. resource lets the server bind the code to the API.' },
+				{ t: 'The authorization server recognises the user\'s session cookie and redirects the iframe to the redirect page with code and state.', why: 'Silent auth works because the iframe request is same-site and carries the cookie. The server stores the challenge with the code.' },
+				{ t: 'The redirect page calls postMessage({code, state}, expectedOrigin).', why: 'The explicit target origin means only the widget\'s page can receive it.' },
+				{ t: 'The widget\'s handler checks event.origin and event.source.', why: 'Sender first: until you know who posted the message, none of its fields can be trusted.' },
+				{ t: 'It checks that state is the one it generated, and discards it.', why: 'Now the reply is tied to a request this widget actually sent. state is single-use.' },
+				{ t: 'It POSTs the code and the raw code_verifier to /token.', why: 'The raw verifier leaves the client only now, in a direct HTTPS request.' },
+				{ t: 'The server hashes the verifier, compares it with the stored challenge, and issues a token with aud set to the API.', why: 'This is where PKCE pays off: a stolen code without the verifier fails here.' },
+				{ t: 'The widget stores the token under the cache key and calls the API with the token as a Bearer token in the Authorization header.', why: 'The same key as in the first step, so the next call for these resources hits the cache.' },
+				{ t: 'The API checks the token\'s signature, expiry and that aud is itself, then answers.', why: 'The API makes its own decision. A token for any other audience is rejected.' } ] },
+			{ q: 'The widget\'s message handler has just received {code, state}. What should it do first?', opts: [
+				{ t: 'Send the code to /token straight away; PKCE makes a stray code useless anyway.', why: 'PKCE is a backstop at /token, not a reason to act on messages from any window. Reject unknown senders before reading any field.' },
+				{ t: 'Check that state matches; that alone proves the reply is genuine.', why: 'state says which request the reply answers, but check who posted it first.' },
+				{ t: 'Check event.origin and event.source.', ok: true, why: 'Right. Then state, then the code.' } ] },
+			{ q: 'The token endpoint receives the code and the code_verifier. What does the server do before issuing a token?', opts: [
+				{ t: 'Decrypt the code_challenge with the verifier to recover the code.', why: 'Nothing is encrypted. The challenge is a one-way hash; the server recomputes it from the verifier and compares.' },
+				{ t: 'Hash the verifier and compare it with the stored code_challenge, and check that the code is unused, unexpired and was issued to this client_id.', ok: true, why: 'Right. A code is single-use and bound to the client and the challenge it was issued with.' },
+				{ t: 'Ask the user to confirm the login again.', why: 'The token request is a direct call from the client with no user present. The user took part at /authorize.' } ] },
+			{ q: 'The widget calls the API with the token. What does the API do before it answers?', opts: [
+				{ t: 'Nothing more: the request came over TLS with a token, so it\'s authenticated.', why: 'TLS protects the connection, not who issued the token or who it\'s for. An expired token, or one for another API, would get through.' },
+				{ t: 'Exchange the token at /token for one of its own.', why: 'That\'s token exchange (RFC 8693), for calling another service downstream. To answer this request, the API validates the token it received.' },
+				{ t: 'Check the signature against the issuer\'s keys (or introspect the token), then expiry, issuer and that aud is itself.', ok: true, why: 'Right. Every resource server validates every token it accepts.' } ] }
+		],
+		more: `<p>The overview diagram at the top shows the messages; the ordering above adds the checks between them. Two pairs are easy to swap: the sender checks come before <code>state</code>, and the cache lookup comes before generating a new verifier.</p>`
 	}
 ];
 
 const STORE = 'oauth-quiz-mc-v1';
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
-let st = load(); st.picks = st.picks || {}; st.own = st.own || {};
+let st = load(); st.picks = st.picks || {}; st.own = st.own || {}; st.order = st.order || {};
 
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 const fmt = (s) => esc(s).replace(/(code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b|\baud\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required)/g, '<code>$1</code>');
+
+function shuffled(n) {
+	let a;
+	do {
+		a = [...Array(n).keys()];
+		for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+	} while (a.filter((v, i) => v === i).length > 2);
+	return a;
+}
+
+// Steps in the longest increasing run (not necessarily adjacent) are in order relative to each other; the rest were out of place.
+function inOrder(a) {
+	const len = a.map(() => 1), prev = a.map(() => -1);
+	let best = 0;
+	for (let i = 0; i < a.length; i++) {
+		for (let j = 0; j < i; j++) if (a[j] < a[i] && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
+		if (len[i] > len[best]) best = i;
+	}
+	const keep = new Set();
+	for (let i = best; i >= 0; i = prev[i]) keep.add(a[i]);
+	return keep;
+}
+
+function renderOrder(it, key, div) {
+	const n = it.steps.length;
+	div.innerHTML = `<p class="stem">${fmt(it.q)}</p><ol class="seq"></ol><div class="seq-ctl"><button type="button" class="ctl">Check order</button><span class="res"></span></div>`;
+	const ol = div.querySelector('.seq'), btn = div.querySelector('.seq-ctl button'), res = div.querySelector('.res');
+	let dragFrom = null;
+	const valid = (a) => Array.isArray(a) && a.length === n && [...a].sort((x, y) => x - y).every((v, i) => v === i);
+	function move(from, to, focus) {
+		const a = st.order[key];
+		if (to < 0 || to >= n) return;
+		a.splice(to, 0, a.splice(from, 1)[0]);
+		save(st); show();
+		if (focus) { const li = ol.children[to], b = li.querySelector(focus); (b.disabled ? li.querySelector('button:not(:disabled)') : b).focus(); }
+	}
+	function show() {
+		ol.innerHTML = '';
+		const picked = st.picks[key];
+		if (picked === undefined) {
+			if (!valid(st.order[key])) { st.order[key] = shuffled(n); save(st); }
+			st.order[key].forEach((si, pos) => {
+				const li = document.createElement('li');
+				li.draggable = true;
+				li.innerHTML = `<span class="n">${pos + 1}.</span><span class="txt">${fmt(it.steps[si].t)}</span><span class="mv"><button type="button" class="up" aria-label="Move up"${pos ? '' : ' disabled'}>↑</button><button type="button" class="dn" aria-label="Move down"${pos < n - 1 ? '' : ' disabled'}>↓</button></span>`;
+				li.querySelector('.up').addEventListener('click', () => move(pos, pos - 1, '.up'));
+				li.querySelector('.dn').addEventListener('click', () => move(pos, pos + 1, '.dn'));
+				li.addEventListener('dragstart', (e) => { dragFrom = pos; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(pos)); });
+				li.addEventListener('dragover', (e) => { e.preventDefault(); li.classList.add('over'); });
+				li.addEventListener('dragleave', () => li.classList.remove('over'));
+				li.addEventListener('drop', (e) => { e.preventDefault(); if (dragFrom !== null && dragFrom !== pos) move(dragFrom, pos); dragFrom = null; });
+				li.addEventListener('dragend', () => { dragFrom = null; ol.querySelectorAll('.over').forEach(x => x.classList.remove('over')); });
+				ol.appendChild(li);
+			});
+			btn.hidden = false; res.textContent = '';
+			return;
+		}
+		const keep = inOrder(picked);
+		it.steps.forEach((s, si) => {
+			const had = picked.indexOf(si) + 1, ok = keep.has(si);
+			const li = document.createElement('li');
+			li.className = ok ? 'right' : 'wrong';
+			li.innerHTML = `<span class="n">${si + 1}.</span><span class="txt"><span class="mark">${ok ? '✓' : '✗'}</span> ${fmt(s.t)}<span class="why">${ok ? '' : `You had this at ${had}. `}${fmt(s.why)}</span></span>`;
+			ol.appendChild(li);
+		});
+		btn.hidden = true;
+		res.textContent = keep.size === n ? 'All in order.' : `${keep.size} of ${n} steps were in order; ${n - keep.size === 1 ? 'the one marked ✗ was' : `the ${n - keep.size} marked ✗ were`} out of place. This is the correct order.`;
+	}
+	btn.addEventListener('click', () => { st.picks[key] = st.order[key].slice(); save(st); show(); paint(); });
+	return show;
+}
 
 const root = document.getElementById('topics');
 const total = TOPICS.reduce((n, t) => n + t.items.length, 0);
@@ -274,6 +392,7 @@ TOPICS.forEach((tp, ti) => {
 		const key = ti + '-' + ii;
 		const div = document.createElement('div');
 		div.className = 'item';
+		if (it.steps) { const f = renderOrder(it, key, div); shows.push(f); f(); sec.appendChild(div); return; }
 		div.innerHTML = `<p class="stem">${fmt(it.q)}</p><div class="opts" role="group"></div>`;
 		const box = div.querySelector('.opts');
 		const btns = it.opts.map((o, oi) => {
@@ -313,7 +432,7 @@ function paint() {
 	TOPICS.forEach((tp, ti) => tp.items.forEach((it, ii) => {
 		const p = st.picks[ti + '-' + ii];
 		if (p === undefined) return;
-		it.opts[p].ok ? good++ : bad++;
+		(it.steps ? p.every((v, i) => v === i) : it.opts[p].ok) ? good++ : bad++;
 	}));
 	document.getElementById('progress').textContent = `${good + bad} / ${total} answered`;
 	document.getElementById('b-good').style.width = (good / total * 100) + '%';
@@ -325,7 +444,7 @@ paint();
 
 document.getElementById('reset').addEventListener('click', () => {
 	if (!confirm('Clear all answers?')) return;
-	st = { picks: {}, own: {} }; save(st);
+	st = { picks: {}, own: {}, order: {} }; save(st);
 	document.querySelectorAll('textarea').forEach(t => t.value = '');
 	shows.forEach(f => f());
 	paint();
