@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Browser Quiz</title>
+<meta name="description" content="Multiple-choice quiz on how a browser app gets and uses OAuth 2.0 tokens: PKCE, state, resource indicators, silent auth, postMessage and token storage.">
+<style>
+:root {
+	--bg: #fbfaf8; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368; --border: #e3e1dc;
+	--accent: #2f5bd3; --accent-soft: #e8eefc; --good: #1e7a45; --good-soft: #e3f3ea;
+	--miss: #b3261e; --miss-soft: #fbe6e4; --code-bg: #f1efea;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #141517; --surface: #1c1d20; --text: #e8e8ea; --muted: #a0a3a8; --border: #2e3035;
+		--accent: #8aa8ff; --accent-soft: #232b40; --good: #6fd09a; --good-soft: #1c2e24;
+		--miss: #ff8a80; --miss-soft: #3a1f1d; --code-bg: #26282c;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #141517; --surface: #1c1d20; --text: #e8e8ea; --muted: #a0a3a8; --border: #2e3035;
+	--accent: #8aa8ff; --accent-soft: #232b40; --good: #6fd09a; --good-soft: #1c2e24;
+	--miss: #ff8a80; --miss-soft: #3a1f1d; --code-bg: #26282c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 16px 80px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.setup { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; }
+.setup h2 { font-size: 1rem; margin: 0 0 6px; }
+.setup p { margin: 6px 0; }
+.score { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.92rem; }
+.score .bar { flex: 1 1 160px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; display: flex; min-width: 120px; }
+.score .bar span { display: block; height: 100%; }
+.pill { padding: 2px 9px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.miss { background: var(--miss-soft); color: var(--miss); }
+.theme { margin-left: auto; }
+.topic { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.topic > .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.topic > h2 { font-size: 1.2rem; margin: 0 0 8px; }
+details.own { margin: 4px 0 12px; }
+details summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; }
+textarea { width: 100%; min-height: 80px; margin-top: 8px; resize: vertical; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.item { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+.item .stem { font-weight: 600; margin: 0 0 8px; }
+.opts { display: grid; gap: 8px; }
+.opt { text-align: left; font: inherit; font-size: 0.95rem; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; width: 100%; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt.right { background: var(--good-soft); border-color: var(--good); }
+.opt.wrong { background: var(--miss-soft); border-color: var(--miss); }
+.opt .why { display: block; margin-top: 6px; font-size: 0.88rem; }
+.opt .mark { font-weight: 700; margin-right: 6px; }
+.opt.right .mark { color: var(--good); }
+.opt.wrong .mark { color: var(--miss); }
+button:focus-visible, textarea:focus, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctl { font: inherit; font-size: 0.92rem; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+details.more { margin-top: 16px; }
+.more-body { margin-top: 8px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.more-body p { margin: 8px 0; }
+.more-body ul { margin: 8px 0; padding-left: 1.2em; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; margin: 8px 0; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+footer { color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
+footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>OAuth in the browser: a quiz</h1>
+<p class="lede">How a browser app gets, scopes and keeps OAuth 2.0 access tokens, in 8 topics and 16 questions. The wrong answers are common misconceptions, and each one explains why it's wrong. Your first pick counts.</p>
+
+<section class="setup">
+	<h2>The scenario</h2>
+	<p>A widget runs as JavaScript on a page of <code>app.example.com</code>. It calls a separate backend, <code>api.widgets.example</code>, with an access token from the site's authorization server. To get the token, it loads the site's <code>/authorize</code> endpoint in a hidden iframe using the <strong>authorization code flow with PKCE</strong>. The redirect page sends the result back to the widget with <code>postMessage</code>. Tokens are cached in <code>sessionStorage</code>.</p>
+</section>
+
+<div class="score" aria-live="polite">
+	<span id="progress">0 / 16 answered</span>
+	<div class="bar" aria-hidden="true"><span id="b-good" style="background:var(--good)"></span><span id="b-miss" style="background:var(--miss)"></span></div>
+	<span class="pill good" id="n-good">0 right</span>
+	<span class="pill miss" id="n-miss">0 wrong</span>
+	<button id="reset" class="ctl" type="button">Reset</button>
+	<button id="theme" class="ctl theme" type="button" aria-label="Toggle colour theme">◐</button>
+</div>
+
+<div id="topics"></div>
+
+<footer>
+	References: <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a> (OAuth 2.0),
+	<a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a> (PKCE),
+	<a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> (Resource Indicators),
+	<a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/">OAuth 2.0 for Browser-Based Apps</a>,
+	<a href="https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest">OpenID Connect Core §3.1.2.1</a> (<code>prompt</code>).
+	Your answers stay in this browser only.
+</footer>
+</main>
+
+<script>
+const TOPICS = [
+	{
+		label: 'Clients', title: 'Why no client secret?',
+		own: 'Why can\'t a browser app keep a client secret?',
+		items: [
+			{ q: 'Why is the widget registered without a client secret?', opts: [
+				{ t: 'Anything shipped to the browser can be read by anyone, so a secret there would not be secret.', ok: true, why: 'Right. Source, bundles and network traffic are all visible in DevTools.' },
+				{ t: 'PKCE replaces the need for any client authentication, even on servers.', why: 'PKCE protects the code exchange, but confidential (server-side) clients still authenticate with a secret or key, and use PKCE in addition.' },
+				{ t: 'Secrets only work over HTTPS, and iframes can\'t guarantee HTTPS.', why: 'Iframes load HTTPS fine. The problem is where the secret lives, not the transport.' } ] },
+			{ q: 'What does the spec call a client that cannot keep a secret?', opts: [
+				{ t: 'An implicit client', why: '"Implicit" is a (now discouraged) grant type, not a client type.' },
+				{ t: 'A public client', ok: true, why: 'Right. Clients that can keep a secret, such as server apps, are confidential clients.' },
+				{ t: 'An anonymous client', why: 'Not a term in the spec. Public clients are still registered and identified by their client_id.' } ] }
+		],
+		more: `<p><strong>Anything shipped to the browser is public.</strong> The spec calls these <strong>public clients</strong>: they can't authenticate themselves at the token endpoint. Server-side apps that can keep a secret are <strong>confidential clients</strong>.</p>`
+	},
+	{
+		label: 'PKCE', title: 'What replaces the secret?',
+		own: 'Which PKCE values exist, which request carries each, and which one is hashed?',
+		items: [
+			{ q: 'Which request carries the raw, unhashed code_verifier?', opts: [
+				{ t: 'The /authorize request, so the server can store it with the code.', why: 'That would put the secret in a URL that can be logged or intercepted. /authorize carries only the hash (the code_challenge).' },
+				{ t: 'Both requests: raw at /authorize, hashed at /token.', why: 'This is the common swap. It\'s the other way round: the hash goes out first, the raw value last.' },
+				{ t: 'The /token request, together with the code.', ok: true, why: 'Right. The server hashes the verifier and compares it with the code_challenge it stored at /authorize.' } ] },
+			{ q: 'An attacker intercepts the authorization code from a redirect URL. Why can\'t they use it?', opts: [
+				{ t: 'Codes expire before anyone could use them.', why: 'Codes are short-lived, but that\'s still plenty of time for an automated attacker.' },
+				{ t: 'They only ever saw the code_challenge, and can\'t reverse SHA-256 to get the verifier that /token requires.', ok: true, why: 'Right. PKCE binds the code to the client instance that started the flow.' },
+				{ t: 'The code is bound to the user\'s session cookie, which the attacker doesn\'t have.', why: 'The token endpoint doesn\'t see the browser session. The user is tied in at /authorize; PKCE is what ties the code to the client.' } ] }
+		],
+		more: `<table><thead><tr><th>Step</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Start</td><td>The client generates a random <code>code_verifier</code> and keeps it in memory.</td></tr>
+<tr><td><code>/authorize</code></td><td>It sends <code>code_challenge = BASE64URL(SHA-256(verifier))</code> and <code>code_challenge_method=S256</code>.</td></tr>
+<tr><td><code>/token</code></td><td>It sends the <code>code</code> and the raw verifier. The server hashes and compares.</td></tr></tbody></table>
+<p>PKCE also blocks <em>code injection</em>: a code issued for someone else's challenge fails at <code>/token</code> because this client's verifier doesn't match.</p>`
+	},
+	{
+		label: 'state', title: 'What is state for?',
+		own: 'What attack does state defend against, and what makes a good state value?',
+		items: [
+			{ q: 'What attack does the state parameter mainly defend against?', opts: [
+				{ t: 'Login CSRF: an attacker getting their own code delivered to your redirect, so you end up signed in to their account.', ok: true, why: 'Right. A random state ties each reply to a request this client actually sent.' },
+				{ t: 'Token theft from storage.', why: 'state is only part of the authorize round trip. It does nothing for tokens already stored.' },
+				{ t: 'It tells the server which resource server the token is for.', why: 'That\'s the resource parameter (RFC 8707). state is opaque to the server, which just echoes it back.' } ] },
+			{ q: 'An earlier version used a fixed per-session value containing the site\'s anti-CSRF token as state. What\'s the main problem?', opts: [
+				{ t: 'It exposes the access token in the URL.', why: 'The access token never appears in it. What leaks is a different secret: the anti-CSRF token.' },
+				{ t: 'It\'s too long for a URL parameter.', why: 'Length isn\'t the issue. What it contains, and that it never changes, are.' },
+				{ t: 'It puts a session secret into URLs (logs, Referer headers) and isn\'t unique per request.', ok: true, why: 'Right. A good state is random, single-use and meaningless on its own.' } ] }
+		],
+		more: `<p>Without <code>state</code>, an attacker can get their own code delivered to your redirect; your client exchanges it and you're signed in to their account. URLs end up in server and proxy logs, Referer headers and monitoring tools, so never put a secret in one.</p>`
+	},
+	{
+		label: 'Audience', title: 'resource and aud',
+		own: 'What does a resource server do with aud, and why can resource be sent to /authorize as well as /token?',
+		items: [
+			{ q: 'Tokens from one issuer have no aud claim. What can go wrong?', opts: [
+				{ t: 'Nothing, as long as the tokens are signed.', why: 'A signature proves who issued the token, not who it was meant for.' },
+				{ t: 'A service that legitimately receives users\' tokens can replay them against any other API that trusts the issuer.', ok: true, why: 'Right. Each resource server should reject tokens whose aud isn\'t itself.' },
+				{ t: 'The tokens expire too early.', why: 'aud and expiry are independent claims.' } ] },
+			{ q: 'RFC 8707 allows resource at both /authorize and /token. What can the server do with it only at /authorize?', opts: [
+				{ t: 'Sign the token with a different key per resource.', why: 'Signing happens when the token is issued, at /token.' },
+				{ t: 'Nothing; /authorize just passes it along.', why: 'It matters, because /authorize is where the user is present and nothing has been issued yet.' },
+				{ t: 'Show the resource on the consent screen, apply per-resource policy and bind the code to it.', ok: true, why: 'Right. The token request can then only ask for the same resources or fewer.' } ] }
+		],
+		more: `<p>The widget sends <code>resource=https://api.widgets.example</code>, and the token comes back with <code>aud</code> set to that URL. A server that reads <code>resource</code> only at <code>/token</code> lets the client choose the audience when it exchanges the code.</p>`
+	},
+	{
+		label: 'Silent auth', title: 'prompt=none',
+		own: 'What does prompt=none tell the authorization server, and why does the hidden-iframe flow work at all?',
+		items: [
+			{ q: 'What does prompt=none tell the authorization server?', opts: [
+				{ t: 'The authorization server and the resource server are the same.', why: 'prompt has nothing to do with which servers are involved. It\'s about user interaction.' },
+				{ t: 'Show no login page or consent screen: issue a code silently, or fail with an error.', ok: true, why: 'Right. Errors include login_required, consent_required and interaction_required.' },
+				{ t: 'Skip PKCE for this request.', why: 'PKCE applies regardless of prompt.' } ] },
+			{ q: 'Why can the hidden iframe get a code without the user doing anything?', opts: [
+				{ t: 'The iframe request carries the user\'s existing session cookie for the site.', ok: true, why: 'Right. The widget runs on a page of the same site, so the request to its /authorize is same-site and the cookie is sent.' },
+				{ t: 'The client_id is enough to identify the user.', why: 'client_id identifies the app, not the user.' },
+				{ t: 'The widget sends the user\'s password in the iframe URL.', why: 'Never. The whole point of OAuth is that the app never sees the password.' } ] }
+		],
+		more: `<p>A login page in a <em>hidden</em> iframe would be invisible and the flow would hang, hence <code>prompt=none</code>. The same trick across sites is increasingly blocked by third-party-cookie restrictions, one reason it stays same-site here.</p>`
+	},
+	{
+		label: 'postMessage', title: 'Trusting the reply',
+		own: 'A message listener receives events from any window. What should the handler check, and when?',
+		items: [
+			{ q: 'Apart from state, what should the widget\'s message handler check?', opts: [
+				{ t: 'That event.data is valid JSON.', why: 'Useful hygiene, but it says nothing about who sent the message.' },
+				{ t: 'event.origin is the site\'s origin and event.source is its own iframe\'s window.', ok: true, why: 'Right. Otherwise any frame or popup can post messages into the page.' },
+				{ t: 'That the message arrives within one second.', why: 'Timing proves nothing about the sender.' } ] },
+			{ q: 'How should the redirect page send the result to the widget?', opts: [
+				{ t: 'postMessage(data, "*")', why: '"*" delivers to whatever page is in that window, which could be an attacker\'s page.' },
+				{ t: 'By writing it to a cookie the widget reads.', why: 'Cookies are sent with every request to the domain; a poor channel for a one-time code.' },
+				{ t: 'postMessage(data, expectedOrigin) with an explicit target origin.', ok: true, why: 'Right. The browser then drops the message unless the receiving page has that origin.' } ] }
+		],
+		more: `<p>Check <code>event.origin</code> and <code>event.source</code>, then <code>state</code>, before acting on any field of the message. On the sending side, always name the target origin.</p>`
+	},
+	{
+		label: 'Storage', title: 'Where to keep the token',
+		own: 'Why sessionStorage and not localStorage or a cookie? What does no browser storage protect against?',
+		items: [
+			{ q: 'What\'s the real downside of keeping the token in a cookie set by JavaScript?', opts: [
+				{ t: 'JavaScript can\'t read cookies.', why: 'It can, unless they\'re HttpOnly, and only the server can set HttpOnly.' },
+				{ t: 'Cookies are encrypted, so the widget can\'t use the token.', why: 'Cookies aren\'t encrypted by the browser.' },
+				{ t: 'It can\'t be HttpOnly, and the browser sends it automatically with every request to the domain.', ok: true, why: 'Right. No protection from scripts, plus a CSRF target sent to servers that never asked for it.' } ] },
+			{ q: 'Which browser storage keeps a token safe from an XSS attacker?', opts: [
+				{ t: 'sessionStorage, because it\'s per tab.', why: 'Script running in that tab can read it just fine.' },
+				{ t: 'None of them; limit the damage instead with short expiry and a narrow aud.', ok: true, why: 'Right. Any script on the page can read any storage the page can.' },
+				{ t: 'localStorage, because it\'s origin-scoped.', why: 'The XSS script runs in that same origin.' } ] }
+		],
+		more: `<ul><li><strong>localStorage</strong> survives closing the browser and is shared across tabs.</li><li><strong>sessionStorage</strong> is per tab and cleared when the tab closes; a new tab re-fetches cheaply via silent auth.</li><li><strong>Cookies</strong>: <code>HttpOnly</code> needs the server; JS cookies are readable and sent automatically.</li></ul>`
+	},
+	{
+		label: 'Caching', title: 'What goes in the cache key',
+		own: 'Why must the token cache key include the requested resources, and why sort them?',
+		items: [
+			{ q: 'The cache key leaves out the requested resources. What happens?', opts: [
+				{ t: 'A request for B can get the cached token for A, and B then holds a token it can replay against A.', ok: true, why: 'Right. The cache would undo exactly what aud is for.' },
+				{ t: 'Only performance suffers.', why: 'It\'s a correctness and security problem, not just a cache miss rate.' },
+				{ t: 'Nothing, because the server checks the resource on every request.', why: 'The cache answers before any server is asked.' } ] },
+			{ q: 'Why sort the resources before building the key?', opts: [
+				{ t: 'The server rejects unsorted resource lists.', why: 'Order doesn\'t matter to the server.' },
+				{ t: 'So [A, B] and [B, A] share one token instead of fetching two.', ok: true, why: 'Right. The key should depend on which resources, not their order.' },
+				{ t: 'Sorting hashes the key.', why: 'Sorting just puts the values in order.' } ] }
+		],
+		more: `<p>A token for A must never be handed to a client asking for B. Sorting makes the key depend on the set of resources, not the order they were passed in.</p>`
+	}
+];
+
+const STORE = 'oauth-quiz-mc-v1';
+function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+let st = load(); st.picks = st.picks || {}; st.own = st.own || {};
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+const fmt = (s) => esc(s).replace(/(code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b|\baud\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required)/g, '<code>$1</code>');
+
+const root = document.getElementById('topics');
+const total = TOPICS.reduce((n, t) => n + t.items.length, 0);
+const shows = [];
+TOPICS.forEach((tp, ti) => {
+	const sec = document.createElement('section');
+	sec.className = 'topic';
+	sec.innerHTML = `<div class="label">${ti + 1} · ${tp.label}</div><h2>${tp.title}</h2>
+		<details class="own"><summary>Explain it in your own words first (optional, not graded)</summary>
+		<p style="margin:8px 0 0;color:var(--muted);font-size:0.92rem">${fmt(tp.own)}</p><textarea aria-label="Your own explanation"></textarea></details>`;
+	const ta = sec.querySelector('textarea');
+	ta.value = st.own[ti] || '';
+	ta.addEventListener('input', () => { st.own[ti] = ta.value; save(st); });
+	tp.items.forEach((it, ii) => {
+		const key = ti + '-' + ii;
+		const div = document.createElement('div');
+		div.className = 'item';
+		div.innerHTML = `<p class="stem">${fmt(it.q)}</p><div class="opts" role="group"></div>`;
+		const box = div.querySelector('.opts');
+		const btns = it.opts.map((o, oi) => {
+			const b = document.createElement('button');
+			b.type = 'button'; b.className = 'opt';
+			b.innerHTML = `<span class="mark"></span>${fmt(o.t)}<span class="why" hidden>${fmt(o.why)}</span>`;
+			b.addEventListener('click', () => { if (st.picks[key] === undefined) { st.picks[key] = oi; save(st); show(); paint(); } });
+			box.appendChild(b);
+			return b;
+		});
+		function show() {
+			const p = st.picks[key];
+			btns.forEach((b, oi) => {
+				const o = it.opts[oi];
+				b.classList.remove('right', 'wrong');
+				b.querySelector('.why').hidden = true;
+				b.querySelector('.mark').textContent = '';
+				b.disabled = p !== undefined;
+				if (p === undefined) return;
+				if (o.ok) { b.classList.add('right'); b.querySelector('.mark').textContent = '✓'; }
+				if (oi === p && !o.ok) { b.classList.add('wrong'); b.querySelector('.mark').textContent = '✗'; }
+				if (o.ok || oi === p) b.querySelector('.why').hidden = false;
+			});
+		}
+		shows.push(show); show();
+		sec.appendChild(div);
+	});
+	const more = document.createElement('details');
+	more.className = 'more';
+	more.innerHTML = `<summary>Read more</summary><div class="more-body">${tp.more}</div>`;
+	sec.appendChild(more);
+	root.appendChild(sec);
+});
+
+function paint() {
+	let good = 0, bad = 0;
+	TOPICS.forEach((tp, ti) => tp.items.forEach((it, ii) => {
+		const p = st.picks[ti + '-' + ii];
+		if (p === undefined) return;
+		it.opts[p].ok ? good++ : bad++;
+	}));
+	document.getElementById('progress').textContent = `${good + bad} / ${total} answered`;
+	document.getElementById('b-good').style.width = (good / total * 100) + '%';
+	document.getElementById('b-miss').style.width = (bad / total * 100) + '%';
+	document.getElementById('n-good').textContent = `${good} right`;
+	document.getElementById('n-miss').textContent = `${bad} wrong`;
+}
+paint();
+
+document.getElementById('reset').addEventListener('click', () => {
+	if (!confirm('Clear all answers?')) return;
+	st = { picks: {}, own: {} }; save(st);
+	document.querySelectorAll('textarea').forEach(t => t.value = '');
+	shows.forEach(f => f());
+	paint();
+});
+
+function applyTheme(t) { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
+try { applyTheme(localStorage.getItem(STORE + '-theme')); } catch (e) {}
+document.getElementById('theme').addEventListener('click', () => {
+	const cur = document.documentElement.getAttribute('data-theme');
+	const dark = cur === 'dark' || (!cur && matchMedia('(prefers-color-scheme: dark)').matches);
+	const next = dark ? 'light' : 'dark';
+	applyTheme(next);
+	try { localStorage.setItem(STORE + '-theme', next); } catch (e) {}
+});
+</script>
+</body>
+</html>
