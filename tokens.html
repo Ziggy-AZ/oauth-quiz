@@ -58,17 +58,17 @@
 <script>
 const TOPICS = [
 	{
-		label: 'Formats', title: 'Who reads the token?',
-		own: 'Who is an access token meant for, and what can anyone who holds a JWT read from it?',
+		label: 'Formats', title: 'Who reads the access token?',
+		own: 'Anyone holding a JWT can decode it. So who is an access token actually meant to be read by?',
 		items: [
-			{ q: 'The access tokens are JWTs. Should the reports app read claims such as scope or exp from them?', opts: [
-				{ t: 'Yes: that\'s why they\'re JWTs, so the client doesn\'t have to ask the server.', why: 'The JWT format is for the API. The issuer can switch to opaque tokens or change the claims at any time, and a client that reads them breaks.' },
-				{ t: 'No: to the client an access token is opaque. It gets the lifetime and granted scope from expires_in and scope in the token response.', ok: true, why: 'Right. Only the API the token is for should interpret it.' },
-				{ t: 'Only after verifying the signature.', why: 'Verifying doesn\'t change who the token is for. The token response already tells the client what it needs.' } ] },
 			{ q: 'Someone copies an access token out of a log file. What can they read from it?', opts: [
 				{ t: 'Nothing: the payload is encrypted with the issuer\'s key.', why: 'A signed JWT is only base64url-encoded. Encrypted JWTs (JWE) exist, but access tokens are rarely encrypted.' },
 				{ t: 'Only the header; the payload needs the public key to decode.', why: 'The public key is for verifying the signature. Decoding needs no key at all.' },
-				{ t: 'Every claim in the header and payload.', ok: true, why: 'Right. And since it\'s a bearer token, they can also use it until it expires. Keep tokens out of logs, and claims free of secrets.' } ] }
+				{ t: 'Every claim in the header and payload.', ok: true, why: 'Right. And since it\'s a bearer token, they can also use it until it expires. Keep tokens out of logs, and claims free of secrets.' } ] },
+			{ q: 'So the reports app can decode the access token it gets back. Should it rely on the claims inside, such as exp or scope?', opts: [
+				{ t: 'Yes: that\'s why they\'re JWTs, so the client doesn\'t have to ask the server.', why: 'The JWT format is for the API. The issuer can switch to opaque tokens or change the claims at any time, and a client that reads them breaks.' },
+				{ t: 'No: to the client an access token is opaque. It gets the lifetime and granted scope from expires_in and scope in the token response.', ok: true, why: 'Right. The access token is for the API, which decodes and checks it. The token meant for the client to read is the id_token (topic 4).' },
+				{ t: 'Only after verifying the signature.', why: 'Verifying doesn\'t change who the token is for. The token response already tells the client what it needs.' } ] }
 		],
 		more: `<p>RFC 9068 marks JWT access tokens with <code>typ: at+jwt</code>, so an API can tell them apart from other JWTs such as ID tokens. The client learns what it needs from the token response: <code>expires_in</code>, the granted <code>scope</code>, and a <code>refresh_token</code> if one was issued.</p>`
 	},
