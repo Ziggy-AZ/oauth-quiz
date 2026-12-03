@@ -15,13 +15,29 @@
 <p class="lede">What's in an access token, how an API checks it, and how tokens are renewed and revoked, in 7 topics and 17 questions. The wrong answers are common misconceptions, and each one explains why it's wrong. Your first pick counts.</p>
 
 <section class="setup">
-	<h2>The scenario</h2>
-	<p>A server-side reports app, <code>reports.example</code>, signs users in through the authorization server <code>auth.example</code> and calls the widgets API, <code>api.widgets.example</code>, on their behalf. It's a <strong>confidential client</strong>: it authenticates to <code>/token</code> with its own credentials. Access tokens are <strong>JWTs</strong> that last an hour, signed with keys the issuer publishes as a <strong>JWKS</strong> (JSON Web Key Set). Refresh tokens last 30 days and <strong>rotate</strong> on every use.</p>
-	<p>Three kinds of token appear in this quiz. They differ in who they're for and where they're sent:</p>
+	<div class="part">
+		<h2>The scenario</h2>
+		<p>A reports app signs users in and calls an API on their behalf.</p>
+		<dl class="cast">
+			<dt>Reports app</dt><dd><code>reports.example</code>, server-side. A <strong>confidential client</strong>: it authenticates to <code>/token</code> with its own credentials.</dd>
+			<dt>Authorization server</dt><dd><code>auth.example</code>. Signs users in and issues tokens.</dd>
+			<dt>API</dt><dd><code>api.widgets.example</code>. Accepts access tokens.</dd>
+		</dl>
+		<ul class="facts">
+			<li>Access tokens are <strong>JWTs</strong> that last an hour, signed with keys the issuer publishes as a <strong>JWKS</strong> (JSON Web Key Set).</li>
+			<li>Refresh tokens last 30 days and <strong>rotate</strong> on every use.</li>
+		</ul>
+	</div>
+	<div class="part">
+		<h3>Three kinds of token</h3>
+		<p>They differ in who they're for and where they're sent.</p>
 	<div style="overflow-x:auto"><table style="min-width:520px"><thead><tr><th>Token</th><th>What it's for</th><th>Sent to</th><th>Read by</th></tr></thead><tbody>
 	<tr><td><strong>Access token</strong></td><td>Lets the app call the API on the user's behalf</td><td>The API, with every request</td><td>The API only. To the app it's an opaque string.</td></tr>
 	<tr><td><strong>Refresh token</strong></td><td>Gets a new access token when the old one expires</td><td>Only the authorization server's <code>/token</code></td><td>The authorization server</td></tr>
 	<tr><td><strong>ID token</strong> (<code>id_token</code>)</td><td>Tells the app who signed in (OpenID Connect)</td><td>Nowhere: the app keeps it</td><td>The app</td></tr></tbody></table></div>
+	</div>
+	<div class="part">
+		<h3>What's inside a JWT</h3>
 	<div class="diagram"><svg viewBox="0 0 720 150" role="img" aria-labelledby="jw-t"><title id="jw-t">A JWT has three base64url parts joined by dots: a header with alg, kid and typ; a payload with claims such as iss, aud, sub, scope and exp; and a signature over the first two parts made with the issuer's private key.</title>
 		<rect class="bx" x="10" y="10" width="190" height="130" rx="8"/><text class="t-h" x="105" y="34" text-anchor="middle">Header</text>
 		<text class="t-mono" x="24" y="64">alg: RS256</text><text class="t-mono" x="24" y="86">kid: 2026-11</text><text class="t-mono" x="24" y="108">typ: at+jwt</text>
@@ -33,6 +49,7 @@
 		<text class="t-s" x="615" y="64" text-anchor="middle">over header.payload,</text><text class="t-s" x="615" y="84" text-anchor="middle">made with the issuer's</text><text class="t-s" x="615" y="104" text-anchor="middle">private key</text>
 	</svg></div>
 	<p class="cap">Each part is base64url-encoded, not encrypted: anyone can decode the header and payload. The signature proves who issued them and that they weren't changed. It says nothing about whether they're still valid, or meant for you.</p>
+	</div>
 </section>
 
 <div class="score" aria-live="polite">
