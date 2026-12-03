@@ -3,6 +3,7 @@ const QUIZZES = [
 	{ href: 'intro.html', file: 'intro.html', title: 'OAuth basics', store: 'oauth-quiz-intro-v1' },
 	{ href: 'basics.html', file: 'basics.html', title: 'Token basics', store: 'oauth-quiz-basics-v1' },
 	{ href: './', file: 'index.html', title: 'Browser flow', store: 'oauth-quiz-mc-v1' },
+	{ href: 'client-auth.html', file: 'client-auth.html', title: 'Client authentication', store: 'oauth-quiz-clientauth-v1' },
 	{ href: 'tokens.html', file: 'tokens.html', title: 'Tokens in practice', store: 'oauth-quiz-tokens-v1' }
 ];
 const THEME = 'oauth-quiz-mc-v1-theme';
@@ -30,7 +31,7 @@ function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch
 let st = load(); st.picks = st.picks || {}; st.own = st.own || {}; st.order = st.order || {};
 
 function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-const CODE = /(code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b(?! server| owner)|\bwidgets\.(?:read|write)\b|\baud\b|\biss\b|\bexp\b|\bnbf\b|\bkid\b|\balg\b|\btyp\b|\bjti\b|\bsub\b|\bazp\b|\biat\b|\bnonce\b|auth_time|\bscp\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|\/introspect|\/revoke|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required|grant_type=\w+|refresh_token|id_token|access_token|expires_in|invalid_token|insufficient_scope|"active": ?(?:true|false)|at\+jwt|RS256|ES256|HS256|\bnone\b(?= algorithm)|scope=\w+(?:\.\w+)*)/g;
+const CODE = /(client_secret_basic|client_secret_post|client_secret_jwt|private_key_jwt|self_signed_tls_client_auth|tls_client_auth|client_assertion_type|client_assertion|token_endpoint_auth_method|jwks_uri|\bcnf\b|code_verifier|code_challenge|prompt=none|\bstate\b|\bresource\b(?! server| owner)|\bwidgets\.(?:read|write)\b|\baud\b|\biss\b|\bexp\b|\bnbf\b|\bkid\b|\balg\b|\btyp\b|\bjti\b|\bsub\b|\bazp\b|\biat\b|\bnonce\b|auth_time|\bscp\b|event\.origin|event\.source|event\.data|postMessage\([^)]*\)|\/authorize|\/token|\/introspect|\/revoke|sessionStorage|localStorage|HttpOnly|client_id|login_required|consent_required|interaction_required|grant_type=\w+|refresh_token|id_token|access_token|expires_in|invalid_token|insufficient_scope|"active": ?(?:true|false)|at\+jwt|RS256|ES256|HS256|\bnone\b(?= algorithm)|scope=\w+(?:\.\w+)*)/g;
 const fmt = (s) => esc(s).replace(CODE, '<code>$1</code>');
 
 function shuffled(n) {

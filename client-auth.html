@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Client Authentication Quiz</title>
+<meta name="description" content="Multiple-choice quiz on how OAuth clients authenticate at the token endpoint: client_secret_basic, client_secret_post, client_secret_jwt, private_key_jwt and mutual TLS.">
+<script>try { const t = localStorage.getItem('oauth-quiz-mc-v1-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<main>
+<nav class="quizzes" id="quizzes" aria-label="Quizzes"></nav>
+<h1>Client authentication: a quiz</h1>
+<p class="lede">How a confidential client proves which app it is when it asks for tokens: shared secrets, signed JWT assertions and mutual TLS, in 5 topics and 17 questions. The wrong answers are common misconceptions, and each one explains why it's wrong. Your first pick counts.</p>
+
+<section class="setup">
+	<div class="part">
+		<h2>The scenario</h2>
+		<p>The reports app runs on its own server, so it's a <strong>confidential client</strong>: it can keep a credential, and it must prove who it is whenever it calls the authorization server directly.</p>
+		<dl class="cast">
+			<dt>Reports app</dt><dd><code>reports.example</code>, registered at <code>auth.example</code> with the <code>client_id</code> <code>reports-app</code>.</dd>
+			<dt>Authorization server</dt><dd><code>auth.example</code>. Its <code>/token</code> endpoint authenticates the client before it issues anything.</dd>
+		</dl>
+		<ul class="facts">
+			<li>Each client is registered with one <strong>method</strong> (<code>token_endpoint_auth_method</code>), and the server accepts only that one for it.</li>
+			<li>Client authentication says which <strong>app</strong> is asking. It says nothing about the user.</li>
+		</ul>
+	</div>
+	<div class="part">
+		<h3>The methods</h3>
+	<div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th>Method</th><th>The client proves itself with</th><th>The server keeps</th></tr></thead><tbody>
+	<tr><td><code>client_secret_basic</code></td><td>The secret, in an <code>Authorization: Basic</code> header</td><td>The secret, or a hash of it</td></tr>
+	<tr><td><code>client_secret_post</code></td><td>The secret, as a form field in the body</td><td>The secret, or a hash of it</td></tr>
+	<tr><td><code>client_secret_jwt</code></td><td>A short-lived JWT signed (HMAC) with the secret</td><td>The secret itself</td></tr>
+	<tr><td><code>private_key_jwt</code></td><td>A short-lived JWT signed with its private key</td><td>Only the public key</td></tr>
+	<tr><td><code>tls_client_auth</code>, <code>self_signed_tls_client_auth</code></td><td>A client certificate in the TLS handshake (mutual TLS)</td><td>The certificate's subject, or the certificate itself</td></tr>
+	<tr><td>none</td><td>Nothing: a public client, which uses PKCE instead</td><td>Just the <code>client_id</code></td></tr></tbody></table></div>
+	</div>
+	<div class="part">
+		<h3>Two of them on the wire</h3>
+		<p>The same code exchange at <code>/token</code>, sent two ways.</p>
+		<h3><code>client_secret_basic</code></h3>
+		<pre class="tok jwt">POST /token
+Authorization: Basic cmVwb3J0cy1hcHA6czNjcjN0
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&amp;code=SplxlOBeZQQYbYS6WxSbIA
+&amp;redirect_uri=https%3A%2F%2Freports.example%2Fcallback</pre>
+		<p class="cap">The header is base64 of <code>reports-app:s3cr3t</code>, the <code>client_id</code> and secret joined by a colon. Base64 hides nothing: only TLS protects it.</p>
+		<h3><code>private_key_jwt</code></h3>
+		<pre class="tok jwt">POST /token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code&amp;code=SplxlOBeZQQYbYS6WxSbIA
+&amp;redirect_uri=https%3A%2F%2Freports.example%2Fcallback
+&amp;client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer
+&amp;client_assertion=<span class="jh">eyJhbGciOiJFUzI1NiIsImtpZCI6InJlcG9ydHMtMjAyNi0xMiJ9</span>.<span class="jp">eyJpc3MiOiJyZXBvcnRzLWFwcCIsInN1YiI6InJlcG9ydHMtYXBwIiwiYXVkIjoiaHR0cHM6Ly9hdXRoLmV4YW1wbGUiLCJqdGkiOiJkNDFjNmYwYiIsImlhdCI6MTc5NjMxMDAwMCwiZXhwIjoxNzk2MzEwMDYwfQ</span>.<span class="js">MEUCIQDx…</span></pre>
+		<div class="decoded">
+			<div><div class="cap"><span class="jh">Assertion header</span></div><pre class="tok">{
+  "alg": "ES256",
+  "kid": "reports-2026-12"
+}</pre></div>
+			<div><div class="cap"><span class="jp">Assertion payload</span></div><pre class="tok">{
+  "iss": "reports-app",
+  "sub": "reports-app",
+  "aud": "https://auth.example",
+  "jti": "d41c6f0b",
+  "iat": 1796310000,
+  "exp": 1796310060
+}</pre></div>
+		</div>
+		<p class="cap">No secret is sent. The server checks the signature with the public key the app registered.</p>
+	</div>
+</section>
+
+<div class="score" aria-live="polite">
+	<span id="progress">0 / 17 answered</span>
+	<div class="bar" aria-hidden="true"><span id="b-good" style="background:var(--good)"></span><span id="b-miss" style="background:var(--miss)"></span></div>
+	<span class="pill good" id="n-good">0 right</span>
+	<span class="pill miss" id="n-miss">0 wrong</span>
+	<button id="reset" class="ctl" type="button">Reset</button>
+</div>
+
+<div id="topics"></div>
+
+<footer>
+	References: <a href="https://www.rfc-editor.org/rfc/rfc6749#section-2.3">RFC 6749 §2.3</a> (Client authentication),
+	<a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a> (JWT client assertions),
+	<a href="https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication">OpenID Connect Core §9</a> (Client authentication methods),
+	<a href="https://www.rfc-editor.org/rfc/rfc8705">RFC 8705</a> (Mutual TLS),
+	<a href="https://www.rfc-editor.org/rfc/rfc9700#section-2.5">RFC 9700 §2.5</a> (OAuth 2.0 Security BCP: client authentication).
+	Your answers stay in this browser only.
+</footer>
+</main>
+
+<script>
+const TOPICS = [
+	{
+		label: 'Why', title: 'What client authentication is for',
+		own: 'Where does a client authenticate, and what does it protect against?',
+		items: [
+			{ q: 'Where does the reports app authenticate itself?', opts: [
+				{ t: 'At /authorize, by adding its secret to the URL.', why: '/authorize is reached through the browser, so anything in that URL is seen by the user and can leak through history and logs. Credentials never go there.' },
+				{ t: 'At the API, with every request.', why: 'The API takes the access token. The client\'s own credentials are only for the authorization server.' },
+				{ t: 'At /token, and at other endpoints it calls directly, such as /introspect and /revoke.', ok: true, why: 'Right. Client authentication happens on the back channel: direct requests from the client to the authorization server.' } ] },
+			{ q: 'An attacker steals a code from the reports app\'s redirect. What stops them redeeming it at /token?', opts: [
+				{ t: 'They can\'t authenticate as the reports app, and they don\'t have the PKCE verifier either.', ok: true, why: 'Right. The code was issued to reports-app, so only a request that authenticates as reports-app can redeem it.' },
+				{ t: 'The redirect URI check: the request doesn\'t come from reports.example.', why: 'At /token the redirect URI is just a string that must match the one in the authorization request. Anyone can send it.' },
+				{ t: 'Nothing; the code is as good as a token until it expires.', why: 'That\'s true only for a public client without PKCE. For a confidential client, the code is useless without the client\'s credential.' } ] },
+			{ q: 'What does a successful client authentication prove?', opts: [
+				{ t: 'That the user approved the request.', why: 'That\'s what the code or the refresh token stands for. Client authentication is about the app.' },
+				{ t: 'Which app is making the request.', ok: true, why: 'Right. The server can then check that the code, refresh token or grant really was issued to that app.' },
+				{ t: 'That the connection is encrypted.', why: 'TLS does that, with or without client authentication. Mutual TLS uses the connection to authenticate, but encryption alone proves nothing about the client.' } ] }
+		],
+		more: `<p>Only confidential clients can authenticate, because only they can keep a credential. Public clients, such as browser and mobile apps, send just their <code>client_id</code> and rely on PKCE and an exact redirect URI. Client authentication and PKCE do different jobs, so current advice is to use both.</p>`
+	},
+	{
+		label: 'Shared secrets', title: 'client_secret_basic and client_secret_post',
+		own: 'How is the secret sent in each method, and what goes wrong with shared secrets?',
+		items: [
+			{ q: 'With client_secret_basic, how does the secret reach the server?', opts: [
+				{ t: 'Encrypted with the server\'s public key, in the Authorization header.', why: 'Nothing is encrypted except by TLS. The header is plain base64, which anyone can decode.' },
+				{ t: 'In the Authorization: Basic header, as base64 of client_id:secret, each form-encoded first.', ok: true, why: 'Right. The form-encoding step is easy to forget; the next question shows what happens then.' },
+				{ t: 'As client_id and client_secret fields in the request body.', why: 'That\'s client_secret_post.' } ] },
+			{ q: 'A new secret contains a "+". With client_secret_post it works, but with client_secret_basic the server rejects it. What\'s the likely cause?', opts: [
+				{ t: 'One side form-encodes the id and secret before base64 and the other doesn\'t, so the "+" turns into a space.', ok: true, why: 'Right. RFC 6749 says to form-encode both before joining them, and many libraries skip it. Secrets made only of letters and digits avoid the problem.' },
+				{ t: 'Base64 can\'t represent a "+".', why: 'Base64 can encode any bytes. Its own alphabet even includes "+".' },
+				{ t: 'The server only allows client_secret_post.', why: 'Then client_secret_basic would fail for every secret, not just this one.' } ] },
+			{ q: 'How should the authorization server store secrets for clients that use client_secret_basic or client_secret_post?', opts: [
+				{ t: 'In plain text, so admins can show them again.', why: 'Then anyone who reads the database can act as every client. A lost secret should be replaced, not shown again.' },
+				{ t: 'Hashed, like passwords: it only needs to compare what the client sends.', ok: true, why: 'Right. The server needs the secret itself only for client_secret_jwt, where it has to compute the same HMAC.' },
+				{ t: 'It doesn\'t store them: the secret is checked by the client\'s own server.', why: 'The authorization server checks the secret itself. Nobody else is involved at /token.' } ] },
+			{ q: 'What\'s the main weakness of every shared-secret method?', opts: [
+				{ t: 'Base64 is easy to decode.', why: 'Base64 was never meant to protect anything; TLS does. The secret would be just as exposed in any other encoding.' },
+				{ t: 'Secrets can\'t be rotated.', why: 'They can: many servers let a client have two secrets while it switches over.' },
+				{ t: 'Both sides know the secret, so a leak from either one, or from any log or config file on the way, lets someone act as the client.', ok: true, why: 'Right. With client_secret_basic and client_secret_post the secret also travels with every request. Asymmetric methods avoid both problems.' } ] }
+		],
+		more: `<p>RFC 6749 requires servers to support HTTP Basic for clients with a secret and says sending the secret in the body is <strong>not recommended</strong>, but many servers accept both. OpenID Connect uses <code>client_secret_basic</code> as the default when a client registers without choosing a method.</p>`
+	},
+	{
+		label: 'JWT assertions', title: 'private_key_jwt and client_secret_jwt',
+		own: 'What goes in a client assertion, and why is private_key_jwt stronger than a secret?',
+		items: [
+			{ q: 'Put the steps for private_key_jwt in order, from setting it up to getting a token. Drag them, or use the arrows.', steps: [
+				{ t: 'The reports app creates a key pair, and registers the public key (or a jwks_uri where it publishes it) at auth.example.', why: 'Done once, before any request. The private key never leaves the app.' },
+				{ t: 'For a token request, it writes a JWT with iss and sub set to its client_id, aud set to the authorization server, a new jti and an exp a minute away.', why: 'A fresh assertion for each request, valid only briefly.' },
+				{ t: 'It signs the JWT with its private key.', why: 'The kid in the header says which of its keys it used.' },
+				{ t: 'It POSTs to /token with client_assertion_type and the signed client_assertion, alongside the usual grant parameters.', why: 'No secret travels in the request.' },
+				{ t: 'The server finds the client\'s public key, checks the signature, aud and exp, and that it hasn\'t seen this jti before.', why: 'The jti check stops the same assertion being used twice while it\'s still valid.' },
+				{ t: 'The server checks the code was issued to reports-app, and issues the tokens.', why: 'Authentication first, then the grant itself.' } ] },
+			{ q: 'In a client assertion, what are iss and sub?', opts: [
+				{ t: 'iss is auth.example, and sub is the client_id.', why: 'In an access token iss is the authorization server, but here the client makes the JWT, so it\'s the issuer.' },
+				{ t: 'Both are the client_id.', ok: true, why: 'Right. The client issues the assertion, and it\'s about the client.' },
+				{ t: 'iss is the client_id, and sub is the user.', why: 'There\'s no user in client authentication. The assertion is only about the app.' } ] },
+			{ q: 'What should the assertion\'s aud be?', opts: [
+				{ t: 'The authorization server, identified by its issuer URL.', ok: true, why: 'Right. Then an assertion sent to one server can\'t be replayed at another server the client also talks to.' },
+				{ t: 'The API the client wants a token for.', why: 'That\'s the aud of the access token it\'s asking for. The assertion is for whoever checks it: the authorization server.' },
+				{ t: 'Nothing: aud is optional in client assertions.', why: 'It\'s required, and the server must reject an assertion that isn\'t addressed to it.' } ] },
+			{ q: 'What\'s the main advantage of private_key_jwt over client_secret_jwt?', opts: [
+				{ t: 'The assertion is shorter.', why: 'An RSA or EC signature is longer than an HMAC.' },
+				{ t: 'client_secret_jwt can\'t include a jti.', why: 'Both use the same assertion format, with the same claims.' },
+				{ t: 'The server keeps only the public key, so nothing it stores, logs or leaks can be used to act as the client.', ok: true, why: 'Right. With client_secret_jwt both sides hold the secret, and the server must keep it in a form it can read, not hashed.' } ] }
+		],
+		more: `<p>RFC 7523 allowed the token endpoint URL as <code>aud</code> as well, and some servers accepted an array of values. Newer guidance asks for the authorization server's issuer URL as the only value, because a loose <code>aud</code> check let assertions meant for one server be replayed at another. Publishing keys at a <code>jwks_uri</code> lets the client rotate keys without re-registering.</p>`
+	},
+	{
+		label: 'Mutual TLS', title: 'Certificates instead of secrets',
+		own: 'How does mutual TLS identify a client, and what more can a certificate do for its tokens?',
+		items: [
+			{ q: 'With tls_client_auth, how does the server know which client is calling?', opts: [
+				{ t: 'The client sends its certificate as the client_assertion.', why: 'A certificate isn\'t sent as a form field. It\'s presented during the TLS handshake.' },
+				{ t: 'The client presents a certificate in the TLS handshake, and the server matches it to the subject registered for that client_id.', ok: true, why: 'Right. With tls_client_auth the certificate comes from a CA and the server matches its subject; with self_signed_tls_client_auth the server matches the registered certificate itself.' },
+				{ t: 'The server calls the client back on a registered URL.', why: 'There\'s no call back. The proof is in the TLS connection the client opened.' } ] },
+			{ q: 'An access token is certificate-bound (RFC 8705). What does that add?', opts: [
+				{ t: 'The token is encrypted with the client\'s certificate.', why: 'Nothing is encrypted. The token holds a hash of the certificate, in its cnf claim.' },
+				{ t: 'It lasts as long as the certificate.', why: 'Token lifetimes are set as usual; binding doesn\'t change them.' },
+				{ t: 'The API accepts it only over a TLS connection made with the same certificate, so a stolen token is useless without the client\'s private key.', ok: true, why: 'Right. A plain bearer token works for whoever holds it; a bound token also needs the key.' } ] }
+		],
+		more: `<p>Mutual TLS needs the TLS connection to reach the authorization server, which is hard when a load balancer or proxy ends TLS in front of it. Binding tokens to a key without TLS is what DPoP (RFC 9449) does, with a signed proof in a header on each request.</p>`
+	},
+	{
+		label: 'Choosing', title: 'Which method?',
+		own: 'Which method suits which client, and what does client authentication not replace?',
+		items: [
+			{ q: 'What does the OAuth 2.0 Security BCP (RFC 9700) recommend for confidential clients?', opts: [
+				{ t: 'client_secret_basic, because every server must support it.', why: 'RFC 6749 makes it the method every server supports, for interoperability. That\'s a minimum, not a recommendation.' },
+				{ t: 'Asymmetric methods: private_key_jwt or mutual TLS.', ok: true, why: 'Right. Section 2.5 recommends asymmetric cryptography, so the server doesn\'t need to store secrets that could leak.' },
+				{ t: 'client_secret_jwt, because the secret never travels over the network.', why: 'Better than sending the secret, but still symmetric: the server must keep the secret in a form it can read, and a leak there lets someone act as the client.' } ] },
+			{ q: 'A single-page app runs in the browser. Which method should it use?', opts: [
+				{ t: 'client_secret_post, with the secret in the JavaScript bundle.', why: 'Anyone can read the bundle. A secret shipped to every browser proves nothing.' },
+				{ t: 'None: it\'s a public client. It uses PKCE, and an exact redirect URI.', ok: true, why: 'Right. Don\'t pretend a public client can keep a secret. Some architectures move token handling to a server-side backend instead, which can then authenticate.' },
+				{ t: 'private_key_jwt, with the key in localStorage.', why: 'Anything the page can read, injected script can read too. It\'s still a credential on the user\'s device.' } ] },
+			{ q: 'The reports app uses private_key_jwt and needs to replace its key. How does it avoid downtime?', opts: [
+				{ t: 'Publish the new key in its jwks_uri next to the old one, start signing with the new kid, then remove the old key.', ok: true, why: 'Right. The server picks the key by kid, so both work during the overlap.' },
+				{ t: 'Register a new client with the new key.', why: 'A new client_id loses the existing registration, and refresh tokens and consents issued to the old one.' },
+				{ t: 'Keep the same kid for the new key, so nothing needs updating.', why: 'Servers cache keys by kid, so they\'d keep checking with the old key and reject the new signatures until the cache expired.' } ] },
+			{ q: 'The reports app authenticates with private_key_jwt. Should it still use PKCE?', opts: [
+				{ t: 'No: client authentication already stops stolen codes being used.', why: 'It stops other apps redeeming a code. PKCE also ties the code to this sign-in, which blocks an attacker injecting their own code into your session.' },
+				{ t: 'Yes. Current advice is PKCE for every client, because it protects something client authentication doesn\'t.', ok: true, why: 'Right. RFC 9700 §2.1.1 recommends it for confidential clients too, because it protects against injected codes.' },
+				{ t: 'Only if the authorization server requires it.', why: 'It\'s worth using wherever the server supports it, which is almost everywhere.' } ] }
+		],
+		more: `<table><thead><tr><th>Client</th><th>Good choice</th></tr></thead><tbody>
+<tr><td>Browser, mobile or desktop app</td><td>None, with PKCE</td></tr>
+<tr><td>Simple server-side app</td><td><code>client_secret_basic</code>, with a long random secret</td></tr>
+<tr><td>Server that can manage keys</td><td><code>private_key_jwt</code></td></tr>
+<tr><td>High-security APIs, such as open banking</td><td><code>private_key_jwt</code> or mutual TLS, often with bound tokens</td></tr></tbody></table>
+<p>RFC 9700 §2.5: "It is RECOMMENDED to use asymmetric cryptography for client authentication, such as mutual TLS for OAuth 2.0 or signed JWTs ("Private Key JWT")." Shared secrets are still allowed and widely used; they're just not the recommendation.</p>`
+	}
+];
+const STORE = 'oauth-quiz-clientauth-v1';
+</script>
+<script src="quiz.js"></script>
+</body>
+</html>
