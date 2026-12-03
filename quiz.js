@@ -2,7 +2,7 @@
 const QUIZZES = [
 	{ href: 'basics.html', file: 'basics.html', title: 'Token basics', store: 'oauth-quiz-basics-v1' },
 	{ href: './', file: 'index.html', title: 'Browser flow', store: 'oauth-quiz-mc-v1' },
-	{ href: 'tokens.html', file: 'tokens.html', title: 'Tokens', store: 'oauth-quiz-tokens-v1' }
+	{ href: 'tokens.html', file: 'tokens.html', title: 'Tokens in practice', store: 'oauth-quiz-tokens-v1' }
 ];
 const THEME = 'oauth-quiz-mc-v1-theme';
 
